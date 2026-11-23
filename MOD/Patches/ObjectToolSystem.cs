@@ -1,8 +1,6 @@
-using Game.Objects;
 using Game.Prefabs;
 using Game.Tools;
 using HarmonyLib;
-using System;
 
 #if RELEASE
 #endif
@@ -23,40 +21,5 @@ namespace ExtraDetailingTools.Patches
                 __result = __instance.allowRotation;
             }
         }
-
-        // TODO: This can be removed.
-        //[HarmonyPatch(
-        //    typeof(ObjectToolSystem), nameof(ObjectToolSystem.GetAvailableSnapMask),
-        //        new Type[] { typeof(PlaceableObjectData), typeof(bool), typeof(bool), typeof(bool), typeof(ObjectToolSystem.Mode), typeof(Snap), typeof(Snap) },
-        //        new ArgumentType[] { ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Out, ArgumentType.Out }
-        //    )
-        //]
-        //class ObjectToolSystem_GetAvailableSnapMask
-        //{
-        //    static bool first = true;
-        //    private static void Postfix(PlaceableObjectData prefabPlaceableData, bool editorMode, bool isBuilding, bool isAssetStamp, ObjectToolSystem.Mode mode, ref Snap onMask, ref Snap offMask)
-        //    {
-        //        if (mode != ObjectToolSystem.Mode.Create) return;
-
-        //        if ((prefabPlaceableData.m_Flags & PlacementFlags.OwnerSide) == PlacementFlags.None)
-        //        {
-        //            onMask |= Snap.ObjectSide;
-        //            offMask |= Snap.ObjectSide;
-        //        }
-
-        //        if (!isBuilding && (prefabPlaceableData.m_Flags & (PlacementFlags.OwnerSide | PlacementFlags.RoadSide | PlacementFlags.Shoreline | PlacementFlags.Floating | PlacementFlags.Hovering | PlacementFlags.RoadNode | PlacementFlags.RoadEdge)) == PlacementFlags.None)
-        //        {
-        //            onMask |= Snap.ObjectSurface | Snap.Upright | Snap.NetArea;
-        //            offMask |= Snap.ObjectSurface | Snap.Upright | Snap.NetArea;
-        //        }
-
-        //        if (first)
-        //        {
-        //            EDT.objectToolSystem.selectedSnap &= ~(Snap.NetArea | Snap.ObjectSide);
-        //            first = false;
-        //        }
-
-        //    }
-        //}
     }
 }

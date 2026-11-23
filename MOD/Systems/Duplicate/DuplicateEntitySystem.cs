@@ -458,23 +458,6 @@ namespace ExtraDetailingTools.Systems.Duplicate
                 AddObject(m_Entities[index], default, index);
             }
 
-            // Inverse of ObjectUtils.InitializeTreeState: GenerateObjectsSystem reads
-            // ObjectDefinition.m_Age to (re)initialize the duplicate's Tree growth state, so recover the
-            // age that would reproduce the source's current state/growth.
-            private static float GetTreeAge(Tree tree)
-            {
-                float growth = tree.m_Growth;
-                if ((tree.m_State & TreeState.Dead) != 0)
-                    return 0.95f + growth / 5120f;
-                if ((tree.m_State & TreeState.Elderly) != 0)
-                    return 0.6f + growth / 731.4286f;
-                if ((tree.m_State & TreeState.Adult) != 0)
-                    return 0.25f + growth / 731.4286f;
-                if ((tree.m_State & TreeState.Teen) != 0)
-                    return 0.1f + growth / 1706.6666f;
-                return growth / 2560f;
-            }
-
             // Duplicates a single object (main entity or an installed upgrade), plus its sub-areas,
             // sub-nets and installed upgrades. ownerDefinition links it back to its parent, if any.
             private void AddObject(Entity source, OwnerDefinition ownerDefinition, int sortKey)
@@ -560,10 +543,13 @@ namespace ExtraDetailingTools.Systems.Duplicate
                     objectDefinition.m_ColorVariationNumber = colorVariation.m_Number;
                 }
 
-                //if (m_TreeData.TryGetComponent(source, out var tree))
-                //{
-                //    objectDefinition.m_Age = GetTreeAge(tree);
-                //}
+                // GenerateObjectsSystem initializes the duplicate's Tree from ObjectDefinition.m_Age
+                // (ObjectUtils.InitializeTreeState). CalculateTreeAge (1.6.5+) is its official inverse.
+                // The exact Tree is still copied once the duplicate exists (see the copy job).
+                if (m_TreeData.TryGetComponent(source, out var tree))
+                {
+                    objectDefinition.m_Age = ObjectUtils.CalculateTreeAge(tree);
+                }
 
                 m_CommandBuffer.AddComponent(sortKey, e, objectDefinition);
                 m_CommandBuffer.AddComponent(sortKey, e, creationDefinition);
