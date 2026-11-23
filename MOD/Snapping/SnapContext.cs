@@ -24,6 +24,11 @@ namespace ExtraDetailingTools.Snapping
         [ReadOnly] public ComponentLookup<LocalTransformCache> m_LocalTransformCacheData;
         [ReadOnly] public ComponentLookup<Game.Buildings.ServiceUpgrade> m_ServiceUpgradeData;
         [ReadOnly] public ComponentLookup<Game.Common.Terrain> m_TerrainEntityData;
+        [ReadOnly] public ComponentLookup<Game.Net.EdgeGeometry> m_EdgeGeometryData;
+        [ReadOnly] public ComponentLookup<Game.Net.Composition> m_CompositionData;
+        [ReadOnly] public ComponentLookup<NetCompositionData> m_PrefabCompositionData;
+        [ReadOnly] public BufferLookup<NetCompositionPiece> m_PrefabCompositionPieces;
+        [ReadOnly] public ComponentLookup<NetPieceData> m_PrefabNetPieceData;
 
         [ReadOnly] public NativeQuadTree<Entity, QuadTreeBoundsXZ> m_ObjectSearchTree;
         [ReadOnly] public TerrainHeightData m_TerrainHeightData;
@@ -44,6 +49,11 @@ namespace ExtraDetailingTools.Snapping
                 m_LocalTransformCacheData = system.GetComponentLookup<LocalTransformCache>(true),
                 m_ServiceUpgradeData = system.GetComponentLookup<Game.Buildings.ServiceUpgrade>(true),
                 m_TerrainEntityData = system.GetComponentLookup<Game.Common.Terrain>(true),
+                m_EdgeGeometryData = system.GetComponentLookup<Game.Net.EdgeGeometry>(true),
+                m_CompositionData = system.GetComponentLookup<Game.Net.Composition>(true),
+                m_PrefabCompositionData = system.GetComponentLookup<NetCompositionData>(true),
+                m_PrefabCompositionPieces = system.GetBufferLookup<NetCompositionPiece>(true),
+                m_PrefabNetPieceData = system.GetComponentLookup<NetPieceData>(true),
                 m_ObjectSearchTree = objectSearchSystem.GetStaticSearchTree(readOnly: true, out JobHandle searchTreeDeps),
                 m_TerrainHeightData = terrainSystem.GetHeightData(),
                 m_WaterSurfaceData = waterSystem.GetSurfaceData(out JobHandle waterDeps),

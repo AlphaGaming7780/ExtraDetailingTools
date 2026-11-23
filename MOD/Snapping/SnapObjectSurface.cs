@@ -95,6 +95,26 @@ namespace ExtraDetailingTools.Snapping
             controlPoint.m_Position.y = height;
         }
 
+        // Buildings that can be placed on a road sit on the road surface, not on the terrain under it
+        // (from vanilla SnapJob.SnapRoadSurfaceHeight, 1.6.5+). Call it right after CalculateHeight.
+        public static void SnapRoadSurfaceHeight(ref SnapContext context, Entity prefab, ControlPoint hitPoint, ref ControlPoint snapPosition)
+        {
+            if (!context.m_BuildingData.TryGetComponent(prefab, out BuildingData buildingData) || (buildingData.m_Flags & BuildingFlags.CanBeOnRoad) == 0)
+            {
+                return;
+            }
+            Entity edge = context.m_EdgeGeometryData.HasComponent(snapPosition.m_OriginalEntity) ? snapPosition.m_OriginalEntity : hitPoint.m_OriginalEntity;
+            if (context.m_EdgeGeometryData.TryGetComponent(edge, out Game.Net.EdgeGeometry edgeGeometry)
+                && context.m_CompositionData.TryGetComponent(edge, out Game.Net.Composition composition)
+                && context.m_PrefabCompositionData.TryGetComponent(composition.m_Edge, out NetCompositionData compositionData)
+                && context.m_PrefabCompositionPieces.TryGetBuffer(composition.m_Edge, out DynamicBuffer<NetCompositionPiece> pieces)
+                && Game.Net.NetUtils.TryGetSurfaceHeight(edgeGeometry, compositionData, pieces, ref context.m_PrefabNetPieceData, snapPosition.m_Position, out float height))
+            {
+                context.m_PlaceableObjectData.TryGetComponent(prefab, out PlaceableObjectData placeableObjectData);
+                snapPosition.m_Position.y = height + placeableObjectData.m_PlacementOffset.y;
+            }
+        }
+
         // Tilts to the surface (or upright) and applies the Wall / Hanging offset, terrain read from raw (pre snap point).
         public static void AlignToSurface(ref SnapContext context, Entity prefab, bool objectSurface, bool upright, bool editorMode, ControlPoint raw, ref ControlPoint controlPoint, ref quaternion parentRotation, bool alignRotation)
         {

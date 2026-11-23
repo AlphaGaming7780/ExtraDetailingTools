@@ -153,6 +153,8 @@ namespace ExtraDetailingTools.Systems.Duplicate
                     m_CurveData = SystemAPI.GetComponentLookup<Game.Net.Curve>(true),
                     m_NetNodeData = SystemAPI.GetComponentLookup<Game.Net.Node>(true),
                     m_InstalledUpgradeData = SystemAPI.GetBufferLookup<InstalledUpgrade>(true),
+                    m_PseudoRandomSeedData = SystemAPI.GetComponentLookup<PseudoRandomSeed>(true),
+                    m_MeshColorVariationData = SystemAPI.GetComponentLookup<MeshColorVariation>(true),
                     m_CommandBuffer = m_DuplicateBarrier.CreateCommandBuffer().AsParallelWriter(),
                 }.Schedule(validEntities.Length, 1, deps);
 
@@ -446,6 +448,8 @@ namespace ExtraDetailingTools.Systems.Duplicate
             [ReadOnly] public ComponentLookup<Game.Net.Curve> m_CurveData;
             [ReadOnly] public ComponentLookup<Game.Net.Node> m_NetNodeData;
             [ReadOnly] public BufferLookup<InstalledUpgrade> m_InstalledUpgradeData;
+            [ReadOnly] public ComponentLookup<PseudoRandomSeed> m_PseudoRandomSeedData;
+            [ReadOnly] public ComponentLookup<MeshColorVariation> m_MeshColorVariationData;
 
             public EntityCommandBuffer.ParallelWriter m_CommandBuffer;
 
@@ -542,6 +546,18 @@ namespace ExtraDetailingTools.Systems.Duplicate
                     objectDefinition.m_Scale = editorContainer.m_Scale;
                     objectDefinition.m_Intensity = editorContainer.m_Intensity;
                     objectDefinition.m_GroupIndex = editorContainer.m_GroupIndex;
+                }
+
+                // Keep the source's look. Without m_Original, GenerateObjectsSystem seeds the duplicate with
+                // CreationDefinition.m_RandomSeed and only applies a MeshColorVariation (1.6.5+) taken from
+                // ObjectDefinition.m_ColorVariationNumber, so MeshColorSystem would otherwise pick another color.
+                if (m_PseudoRandomSeedData.TryGetComponent(source, out var randomSeed))
+                {
+                    creationDefinition.m_RandomSeed = randomSeed.m_Seed;
+                }
+                if (m_MeshColorVariationData.TryGetComponent(source, out var colorVariation))
+                {
+                    objectDefinition.m_ColorVariationNumber = colorVariation.m_Number;
                 }
 
                 //if (m_TreeData.TryGetComponent(source, out var tree))

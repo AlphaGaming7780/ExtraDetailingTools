@@ -254,6 +254,7 @@ namespace ExtraDetailingTools.ExtraSnap
                 //}
 
                 SnapObjectSurface.CalculateHeight(ref m_Context, m_Prefab, ref bestSnapPosition);
+                SnapObjectSurface.SnapRoadSurfaceHeight(ref m_Context, m_Prefab, controlPoint, ref bestSnapPosition);
 
                 // The surface tilt changes every frame, flagging it as snapped would lock manual rotation.
                 RotationRef.m_IsSnapped = false;
