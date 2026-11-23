@@ -123,6 +123,7 @@ namespace ExtraDetailingTools.Systems.Tools
                 ControlPoint best = raw;
                 best.m_OriginalEntity = Entity.Null;
                 SnapObjectSurface.SnapSurface(ref m_Context, raw, ref best);
+                SnapNetFence.Snap(ref m_Context, raw, m_RayOrigin, ref best);
 
                 // Tilt only for a single object or in Individual, a group just moves its pivot on the hit.
                 if ((m_StartTransforms.Length != 1 && !m_SnapEach) || !m_Context.m_PrefabRefData.TryGetComponent(m_SelectedEntity, out PrefabRef prefabRef))
@@ -230,7 +231,7 @@ namespace ExtraDetailingTools.Systems.Tools
                     if (m_ObjectSideSnapEnabled && m_Context.m_PrefabRefData.TryGetComponent(m_SelectedEntity, out PrefabRef prefabRef)
                         && m_Context.m_ObjectGeometryData.TryGetComponent(prefabRef.m_Prefab, out ObjectGeometryData placedGeometryData))
                     {
-                        SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, raw, ref best, raw.m_Rotation, placedGeometryData);
+                        SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, raw, ref best, raw.m_Rotation, prefabRef.m_Prefab, placedGeometryData);
                     }
 
                     delta.Position = best.m_Position - m_DragStartGizmoPos;

@@ -52,7 +52,8 @@ namespace ExtraDetailingTools.Snapping
             }
             PlaceableObjectData placeableObjectData = context.m_PlaceableObjectData[prefab];
 
-            if (context.m_TransformData.HasComponent(controlPoint.m_OriginalEntity))
+            // On an object or a NetFence (SnapNetFence), the snap point is already at the right height.
+            if (context.m_TransformData.HasComponent(controlPoint.m_OriginalEntity) || SnapNetFence.IsNetFence(ref context, controlPoint.m_OriginalEntity))
             {
                 controlPoint.m_Position.y += placeableObjectData.m_PlacementOffset.y;
                 return;

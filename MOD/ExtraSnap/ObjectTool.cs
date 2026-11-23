@@ -150,6 +150,9 @@ namespace ExtraDetailingTools.ExtraSnap
                             }
                             m_ToolRaycastSystem.raycastFlags |= RaycastFlags.Outside;
                             m_ToolRaycastSystem.collisionMask = CollisionMask.OnGround | CollisionMask.Overground;
+                            // NetFence sides / tops (vertical plane hit since 1.6.5), see SnapNetFence.
+                            m_ToolRaycastSystem.typeMask |= TypeMask.Net;
+                            m_ToolRaycastSystem.netLayerMask |= Game.Net.Layer.NetFence;
                         }
                     }
                 }
@@ -183,6 +186,7 @@ namespace ExtraDetailingTools.ExtraSnap
                 m_Prefab = m_PrefabSystem.GetEntity(traverse.Field("m_Prefab").GetValue<PrefabBase>()),
                 m_Selected = selected,
                 m_LastRaycastPoint = traverse.Field("m_LastRaycastPoint").GetValue<ControlPoint>(),
+                m_ViewOrigin = UnityEngine.Camera.main != null ? (float3)UnityEngine.Camera.main.transform.position : float3.zero,
                 m_Rotation = m_RotationPtr,
                 m_ControlPoints = controlPoints,
 
@@ -220,6 +224,8 @@ namespace ExtraDetailingTools.ExtraSnap
 
             [ReadOnly] public ControlPoint m_LastRaycastPoint;
 
+            [ReadOnly] public float3 m_ViewOrigin; // Camera, picks the NetFence side.
+
             public NativeList<ControlPoint> m_ControlPoints;
 
             [ReadOnly] public ComponentLookup<StackData> m_StackData;
@@ -240,11 +246,12 @@ namespace ExtraDetailingTools.ExtraSnap
                 if (objectSurface)
                 {
                     SnapObjectSurface.SnapSurface(ref m_Context, controlPoint, ref bestSnapPosition);
+                    SnapNetFence.Snap(ref m_Context, controlPoint, m_ViewOrigin, ref bestSnapPosition);
                 }
 
                 if ((m_Snap & ObjectToolExtraSnap.ObjectSide) != ObjectToolExtraSnap.None && m_Context.m_ObjectGeometryData.TryGetComponent(m_Prefab, out var placedGeometryData))
                 {
-                    SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, controlPoint, ref bestSnapPosition, RotationRef.m_Rotation, placedGeometryData);
+                    SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, controlPoint, ref bestSnapPosition, RotationRef.m_Rotation, m_Prefab, placedGeometryData);
                 }
 
                 //if (!m_EditorMode && (m_Snap & Snap.AutoParent) != Snap.None && controlPoint.m_OriginalEntity != Entity.Null)
@@ -262,6 +269,8 @@ namespace ExtraDetailingTools.ExtraSnap
 
                 SnapObjectSurface.AlignToSurface(ref m_Context, m_Prefab, objectSurface, upright, m_EditorMode, controlPoint, ref bestSnapPosition, ref RotationRef.m_ParentRotation, RotationRef.m_IsAligned);
                 RotationRef.m_Rotation = bestSnapPosition.m_Rotation;
+                // The fence was only kept for the height, the object must not be attached to the net.
+                SnapNetFence.ClearOriginal(ref m_Context, ref bestSnapPosition);
 
                 if (m_StackData.TryGetComponent(m_Prefab, out var stackData) && stackData.m_Direction == StackDirection.Up)
                 {

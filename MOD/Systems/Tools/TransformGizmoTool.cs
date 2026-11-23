@@ -1355,7 +1355,7 @@ namespace ExtraDetailingTools.Systems.Tools
                     if (!m_RaycastFilter.HasFlag(RaycastFilter.Net))
                     {
                         m_ToolRaycastSystem.typeMask |= TypeMask.Net | TypeMask.Lanes;
-                        m_ToolRaycastSystem.netLayerMask = Layer.Road | Layer.Fence | Layer.TrainTrack | Layer.SubwayTrack | Layer.TrainTrack;
+                        m_ToolRaycastSystem.netLayerMask = Layer.Road | Layer.Fence | Layer.NetFence | Layer.TrainTrack | Layer.SubwayTrack;
                     }
 
                     if (m_ToolSystem.actionMode.IsEditor())

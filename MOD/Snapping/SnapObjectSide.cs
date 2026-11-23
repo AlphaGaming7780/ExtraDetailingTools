@@ -23,14 +23,17 @@ namespace ExtraDetailingTools.Snapping
     public static class SnapObjectSide
     {
         // Snaps controlPoint against the nearest object (bounds proximity, Overridden excluded) in the given mode.
+        // Placed and target shapes are the collision volumes when the prefab has one (1.6.5+, like the vanilla overlap checks).
         public static void Apply(
             ref SnapContext context,
             ObjectSideSnapMode mode,
             ControlPoint controlPoint,
             ref ControlPoint bestSnapPosition,
             quaternion placedRotation,
+            Entity placedPrefab,
             ObjectGeometryData placedGeometryData)
         {
+            placedGeometryData = ObjectUtils.GetCollisionGeometry(placedPrefab, placedGeometryData, ref context.m_CollisionVolumeData);
             Entity targetEntity = FindNearbySideTarget(ref context, controlPoint, placedGeometryData);
 
             if (!context.m_TransformData.HasComponent(targetEntity))
@@ -45,7 +48,7 @@ namespace ExtraDetailingTools.Snapping
             Entity targetPrefab = targetPrefabRef.m_Prefab;
 
             Transform targetTransform = context.m_TransformData[targetEntity];
-            Bounds3 targetBounds = ObjectUtils.GetBounds(context.m_ObjectGeometryData[targetPrefab]);
+            Bounds3 targetBounds = ObjectUtils.GetBounds(ObjectUtils.GetCollisionGeometry(targetPrefab, context.m_ObjectGeometryData[targetPrefab], ref context.m_CollisionVolumeData));
 
             float3 placedSize = placedBounds.max - placedBounds.min;
 
@@ -123,6 +126,7 @@ namespace ExtraDetailingTools.Snapping
                 m_TransformData = context.m_TransformData,
                 m_PrefabRefData = context.m_PrefabRefData,
                 m_ObjectGeometryData = context.m_ObjectGeometryData,
+                m_CollisionVolumeData = context.m_CollisionVolumeData,
             };
             context.m_ObjectSearchTree.Iterate(ref iterator);
             return iterator.m_BestEntity;
@@ -142,6 +146,7 @@ namespace ExtraDetailingTools.Snapping
             [ReadOnly] public ComponentLookup<Transform> m_TransformData;
             [ReadOnly] public ComponentLookup<PrefabRef> m_PrefabRefData;
             [ReadOnly] public ComponentLookup<ObjectGeometryData> m_ObjectGeometryData;
+            [ReadOnly] public ComponentLookup<CollisionVolumeData> m_CollisionVolumeData;
 
             public bool Intersect(QuadTreeBoundsXZ bounds)
             {
@@ -169,7 +174,7 @@ namespace ExtraDetailingTools.Snapping
                     return;
                 }
                 Transform targetTransform = m_TransformData[item];
-                ObjectGeometryData targetGeometryData = m_ObjectGeometryData[prefabRef.m_Prefab];
+                ObjectGeometryData targetGeometryData = ObjectUtils.GetCollisionGeometry(prefabRef.m_Prefab, m_ObjectGeometryData[prefabRef.m_Prefab], ref m_CollisionVolumeData);
                 if ((targetGeometryData.m_Flags & Game.Objects.GeometryFlags.Physical) == 0 && m_OwnerData.HasComponent(item))
                 {
                     return;

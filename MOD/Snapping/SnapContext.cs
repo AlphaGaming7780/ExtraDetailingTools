@@ -18,6 +18,7 @@ namespace ExtraDetailingTools.Snapping
         [ReadOnly] public ComponentLookup<Transform> m_TransformData;
         [ReadOnly] public ComponentLookup<PrefabRef> m_PrefabRefData;
         [ReadOnly] public ComponentLookup<ObjectGeometryData> m_ObjectGeometryData;
+        [ReadOnly] public ComponentLookup<CollisionVolumeData> m_CollisionVolumeData;
         [ReadOnly] public ComponentLookup<PlaceableObjectData> m_PlaceableObjectData;
         [ReadOnly] public ComponentLookup<BuildingData> m_BuildingData;
         [ReadOnly] public ComponentLookup<MovingObjectData> m_MovingObjectData;
@@ -29,6 +30,9 @@ namespace ExtraDetailingTools.Snapping
         [ReadOnly] public ComponentLookup<NetCompositionData> m_PrefabCompositionData;
         [ReadOnly] public BufferLookup<NetCompositionPiece> m_PrefabCompositionPieces;
         [ReadOnly] public ComponentLookup<NetPieceData> m_PrefabNetPieceData;
+        [ReadOnly] public ComponentLookup<NetData> m_PrefabNetData;
+        [ReadOnly] public ComponentLookup<Game.Net.Curve> m_CurveData;
+        [ReadOnly] public BufferLookup<Game.Net.ConnectedEdge> m_ConnectedEdges;
 
         [ReadOnly] public NativeQuadTree<Entity, QuadTreeBoundsXZ> m_ObjectSearchTree;
         [ReadOnly] public TerrainHeightData m_TerrainHeightData;
@@ -43,6 +47,7 @@ namespace ExtraDetailingTools.Snapping
                 m_TransformData = system.GetComponentLookup<Transform>(true),
                 m_PrefabRefData = system.GetComponentLookup<PrefabRef>(true),
                 m_ObjectGeometryData = system.GetComponentLookup<ObjectGeometryData>(true),
+                m_CollisionVolumeData = system.GetComponentLookup<CollisionVolumeData>(true),
                 m_PlaceableObjectData = system.GetComponentLookup<PlaceableObjectData>(true),
                 m_BuildingData = system.GetComponentLookup<BuildingData>(true),
                 m_MovingObjectData = system.GetComponentLookup<MovingObjectData>(true),
@@ -54,6 +59,9 @@ namespace ExtraDetailingTools.Snapping
                 m_PrefabCompositionData = system.GetComponentLookup<NetCompositionData>(true),
                 m_PrefabCompositionPieces = system.GetBufferLookup<NetCompositionPiece>(true),
                 m_PrefabNetPieceData = system.GetComponentLookup<NetPieceData>(true),
+                m_PrefabNetData = system.GetComponentLookup<NetData>(true),
+                m_CurveData = system.GetComponentLookup<Game.Net.Curve>(true),
+                m_ConnectedEdges = system.GetBufferLookup<Game.Net.ConnectedEdge>(true),
                 m_ObjectSearchTree = objectSearchSystem.GetStaticSearchTree(readOnly: true, out JobHandle searchTreeDeps),
                 m_TerrainHeightData = terrainSystem.GetHeightData(),
                 m_WaterSurfaceData = waterSystem.GetSurfaceData(out JobHandle waterDeps),
