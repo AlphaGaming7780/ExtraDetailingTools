@@ -37,12 +37,9 @@ enum RaycastFilter {
 }
 
 const toolMode$ = bindValue<number>(kGroupName, `${kTransformGizmoToolId}.ToolMode`, 0);
-const pos$ = bindValue<Float3>(kGroupName, `${kTransformGizmoToolId}.Position`, {x: 0, y: 0, z:0});
-const rot$ = bindValue<Float3>(kGroupName, `${kTransformGizmoToolId}.Rotation`, {x: 0, y: 0, z:0});
 // const scale$ = bindValue<Float3>(kGroupName, `${kToolId}.Scale`, {x: 0, y: 0, z:0});
 const localAxis$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.LocalAxis`, false);
 const upright$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.Upright`, false);
-const snapToSurface$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.SnapToSurface`, false);
 const moveSubBuildings$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.MoveSubBuildings`, false);
 const raycastFilter$ = bindValue<number>(kGroupName, `${kTransformGizmoToolId}.RaycastFilter`, 0);
 
@@ -78,12 +75,9 @@ const selectionCount$ = bindValue<number>(kGroupName, `${kTransformGizmoToolId}.
 export const TransformGizmoTool: ModuleRegistryExtend = (Component: any) => {
 	return (props) => {
 
-		const pos: Float3 = useValue(pos$);
-		const rot: Float3 = useValue(rot$);
 		// const scale: Float3 = useValue(scale$);
 		const activeTool: Tool = useValue(tool.activeTool$);
 		const useLocalAxis : boolean = useValue(localAxis$);
-		const useSnapToSurface : boolean = useValue(snapToSurface$);
 		const moveSubBuildings : boolean = useValue(moveSubBuildings$);
 		const hasSubBuildings : boolean = useValue(haSubBuildings$);
 		const isCopyable : boolean = useValue(isCopyable$);
