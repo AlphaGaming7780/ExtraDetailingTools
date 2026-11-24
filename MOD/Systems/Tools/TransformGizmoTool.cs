@@ -53,14 +53,15 @@ namespace ExtraDetailingTools.Systems.Tools
 #endif
         private struct CreateDefinitionsJob : IJob
         {
-            // Selection roots (no entity owned by another one of the list) + the hovered entity in Default mode.
+            // Selection roots (no entity owned by another one of the list) + the hovered entity.
             [ReadOnly]
             public NativeArray<Entity> m_Entities;
 
             [ReadOnly]
             public NativeArray<bool> m_AllowHighlights;
 
-            // Highlighted in green. Entity.Null with a single selection.
+            // Highlighted in green (TempFlags.Parent), the others in blue (TempFlags.Select).
+            // Default mode: the primary of a multi-selection. Move / Rotate: the hovered entity when it is selected.
             [ReadOnly]
             public Entity m_Primary;
 
@@ -2038,7 +2039,7 @@ namespace ExtraDetailingTools.Systems.Tools
             return found;
         }
 
-        // extraEntity: the hovered entity in Default mode, gets a definition on top of the selection.
+        // extraEntity: the hovered entity, gets a definition on top of the selection.
         private JobHandle UpdateDefinitions(JobHandle inputDeps, Entity extraEntity, int index)
         {
             m_DefinitionsDirty = false;
@@ -2057,7 +2058,7 @@ namespace ExtraDetailingTools.Systems.Tools
                 for (int i = 0; i < entities.Count; i++)
                 {
                     definitionEntities[i] = entities[i];
-                    allowHighlights[i] = AllowHightlight(entities[i]);
+                    allowHighlights[i] = AllowHightlight(entities[i], extraEntity);
                 }
                 NativeParallelHashSet<Entity> added = new(64, Allocator.TempJob);
 
@@ -2065,7 +2066,7 @@ namespace ExtraDetailingTools.Systems.Tools
                 {
                     m_Entities = definitionEntities,
                     m_AllowHighlights = allowHighlights,
-                    m_Primary = m_SelectedEntities.Count > 1 ? m_SelectedEntity : Entity.Null,
+                    m_Primary = GetGreenHighlightEntity(extraEntity),
                     m_Added = added,
                     m_Position = default,
                     m_SetPosition = false,
@@ -2741,10 +2742,26 @@ namespace ExtraDetailingTools.Systems.Tools
             return float3.zero;
         }
 
-        // Idle: the selection stays highlighted in Move / Rotate too, to see what Shift+Click / Alt+Click change.
-        private bool AllowHightlight(Entity entity)
+        // Move / Rotate (idle): the game outline is drawn over the gizmos (full screen, after post process) and would hide the handles.
+        // Only the hovered entity is highlighted there: green if it is selected, blue otherwise (Shift+Click / Alt+Click target).
+        private bool AllowHightlight(Entity entity, Entity hovered)
         {
-            return m_Mode == Mode.Default || m_AllowHightlight != AllowHightlightState.Disabled;
+            if (m_Mode == Mode.Default) return true;
+            switch (m_AllowHightlight)
+            {
+                case AllowHightlightState.Enabled: return true;
+                case AllowHightlightState.Disabled: return false;
+                default: return entity == hovered;
+            }
+        }
+
+        // Entity highlighted in green instead of blue, see CreateDefinitionsJob.m_Primary.
+        private Entity GetGreenHighlightEntity(Entity hovered)
+        {
+            if (m_Mode != Mode.Default && m_AllowHightlight == AllowHightlightState.Default)
+                return hovered != Entity.Null && m_SelectedEntities.Contains(hovered) ? hovered : Entity.Null;
+
+            return m_SelectedEntities.Count > 1 ? m_SelectedEntity : Entity.Null;
         }
 
         // While dragging, the highlight hides where the objects go: removed from the dragged temps (see StartDragging).
