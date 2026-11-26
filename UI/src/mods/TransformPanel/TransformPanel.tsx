@@ -3,9 +3,9 @@ import { bindValue, trigger, useValue } from "cs2/api";
 import { useLocalization } from "cs2/l10n";
 import { Tooltip } from "cs2/ui";
 import { MouseEvent as ReactMouseEvent, WheelEvent } from "react";
-import { ActionButtonSCSS } from "../../../game-ui/game/components/selected-info-panel/selected-info-sections/shared-sections/actions-section/action-button.module.scss";
-import { InfoRowSCSS } from "../../../game-ui/game/components/selected-info-panel/shared-components/info-row/info-row.module.scss";
-import { ToolButton } from "../../../game-ui/game/components/tool-options/tool-button/tool-button";
+import { ActionButtonSCSS } from "@game-ui/game/components/selected-info-panel/selected-info-sections/shared-sections/actions-section/action-button.module.scss";
+import { InfoRowSCSS } from "@game-ui/game/components/selected-info-panel/shared-components/info-row/info-row.module.scss";
+import { ToolButton } from "@game-ui/game/components/tool-options/tool-button/tool-button";
 import TransformPanelSCSS from "./TransformPanel.module.scss";
 import { remToPx } from "../RemHelper";
 import { StepInput } from "../Shared/StepInput";
@@ -149,12 +149,12 @@ export const TransformPanel = () => {
 
 	const { translate } = useLocalization();
 
-	const MoveSubBuildingsButton = ToolButton({
-		selected: moveSubBuildings,
-		tooltip: translate("TransformPanel.MoveSubBuildings.tooltip"),
-		src: moveSubBuildings ? "coui://extradetailingtools/Icons/TransformGizmosTool/Building_V.svg" : "coui://extradetailingtools/Icons/TransformGizmosTool/Building_X.svg",
-		onSelect: () => { trigger("EDT", "TransformGizmoTool.MoveSubBuildings", !moveSubBuildings) }
-	})
+	const MoveSubBuildingsButton = <ToolButton
+		selected={moveSubBuildings}
+		tooltip={translate("TransformPanel.MoveSubBuildings.tooltip")}
+		src={moveSubBuildings ? "coui://extradetailingtools/Icons/TransformGizmosTool/Building_V.svg" : "coui://extradetailingtools/Icons/TransformGizmosTool/Building_X.svg"}
+		onSelect={() => { trigger("EDT", "TransformGizmoTool.MoveSubBuildings", !moveSubBuildings) }}
+	/>
 
 	function commitValue(inputId: string, value: string) {
 		let number = parseFloat(value);

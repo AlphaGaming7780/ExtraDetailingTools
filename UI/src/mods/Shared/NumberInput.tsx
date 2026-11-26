@@ -1,7 +1,7 @@
 import classNames from "classnames";
 import { trigger } from "cs2/api";
 import { ChangeEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, WheelEvent, useEffect, useState } from "react";
-import { EditorItemSCSS } from "../../../game-ui/editor/widgets/item/editor-item.module.scss";
+import { EditorItemSCSS } from "@game-ui/editor/widgets/item/editor-item.module.scss";
 import { evaluateExpression } from "./MathExpression";
 import { handleWordJump } from "./InputWordJump";
 

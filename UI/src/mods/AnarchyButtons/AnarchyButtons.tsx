@@ -1,8 +1,8 @@
 import { bindValue, trigger, useValue } from "cs2/api";
 import { useLocalization } from "cs2/l10n";
-import { ToolButton } from "../../../game-ui/game/components/tool-options/tool-button/tool-button";
+import { ToolButton } from "@game-ui/game/components/tool-options/tool-button/tool-button";
 import { kGroupName, kTransformGizmoToolId } from "../../BindingConst";
-import { FOCUS_DISABLED$ } from "../../../game-ui/common/focus/focus-key";
+import { FOCUS_DISABLED$ } from "@game-ui/common/focus/focus-key";
 
 const anarchyAvailable$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.AnarchyAvailable`, false);
 const addPreventOverride$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.AddPreventOverride`, false);

@@ -2,10 +2,10 @@ import classNames from "classnames";
 import { FocusKey } from "cs2/bindings";
 import { FOCUS_AUTO } from "cs2/ui";
 import { Fragment, ReactNode, isValidElement } from "react";
-import { InfoSectionFoldout } from "../../../game-ui/game/components/selected-info-panel/shared-components/info-section/info-section-foldout";
-import { InfoSectionSCSS } from "../../../game-ui/game/components/selected-info-panel/shared-components/info-section/info-section.module.scss";
-import { MouseToolOptionsSCSS } from "../../../game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options.module.scss";
-import { ToolButtonSCSS } from "../../../game-ui/game/components/tool-options/tool-button/tool-button.module.scss";
+import { InfoSectionFoldout } from "@game-ui/game/components/selected-info-panel/shared-components/info-section/info-section-foldout";
+import { InfoSectionSCSS } from "@game-ui/game/components/selected-info-panel/shared-components/info-section/info-section.module.scss";
+import { MouseToolOptionsSCSS } from "@game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options.module.scss";
+import { ToolButtonSCSS } from "@game-ui/game/components/tool-options/tool-button/tool-button.module.scss";
 import styles from "./SectionFoldout.module.scss";
 
 // Whether the children render nothing (falsy or empty Fragment, recursively).

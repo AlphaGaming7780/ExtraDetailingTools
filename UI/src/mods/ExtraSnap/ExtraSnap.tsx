@@ -1,5 +1,5 @@
 import { ModuleRegistryExtend } from "cs2/modding";
-import { TypedRenderer } from "../../../game-ui/common/typed-renderer/typed-renderer";
+import { TypedRenderer } from "@game-ui/common/typed-renderer/typed-renderer";
 import { bindValue, trigger, useValue } from "cs2/api";
 import { Typed } from "cs2/bindings";
 import { useMemo } from "react";

@@ -1,4 +1,4 @@
-import { Section } from "../../../game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options";
+import { Section } from "@game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options";
 import { SectionFoldout, SectionFoldoutProps, isEmptyChildren } from "./SectionFoldout";
 
 export interface SectionOrFoldoutProps extends Omit<SectionFoldoutProps, "title"> {

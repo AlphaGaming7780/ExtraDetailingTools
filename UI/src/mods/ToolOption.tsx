@@ -1,6 +1,6 @@
 import { ModuleRegistryExtend } from "cs2/modding";
-import { PropsSection, Section } from "../../game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options";
-import { PropsToolButton, ToolButton } from "../../game-ui/game/components/tool-options/tool-button/tool-button";
+import { PropsSection, Section } from "@game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options";
+import { PropsToolButton, ToolButton } from "@game-ui/game/components/tool-options/tool-button/tool-button";
 import { bindValue, trigger, useValue } from "cs2/api";
 import { useLocalization } from "cs2/l10n";import { Tool, tool } from "cs2/bindings";
 ;
@@ -32,7 +32,7 @@ export const ToolOption: ModuleRegistryExtend = (Component: any) => {
 
 		let ShowMarkerProps: PropsSection = {
 			title: translate("Toolbar.SHOWMARKER"),//"Show Marker",
-			children: ToolButton(PropsToolButton)
+			children: <ToolButton {...PropsToolButton} />
 		}
 
 		// This defines aspects of the components.
@@ -43,7 +43,7 @@ export const ToolOption: ModuleRegistryExtend = (Component: any) => {
 
 		trigger("edt", "updatemarkersvisible")
 
-		var EDTTool = Section(ShowMarkerProps)
+		var EDTTool = <Section {...ShowMarkerProps} />
 
 		if (activeTool.id === tool.OBJECT_TOOL || activeTool.id === tool.AREA_TOOL || activeTool.id === tool.NET_TOOL) {
 

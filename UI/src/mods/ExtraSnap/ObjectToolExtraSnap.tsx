@@ -1,6 +1,6 @@
-import { Section } from "../../../game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options";
-import { ToolButton } from "../../../game-ui/game/components/tool-options/tool-button/tool-button";
-import { FOCUS_DISABLED$ } from "../../../game-ui/common/focus/focus-key";
+import { Section } from "@game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options";
+import { ToolButton } from "@game-ui/game/components/tool-options/tool-button/tool-button";
+import { FOCUS_DISABLED$ } from "@game-ui/common/focus/focus-key";
 import { ExtraSnapBase, registerExtraSnapRenderer, setExtraSnap } from "./ExtraSnap";
 import { useLocalization } from "cs2/l10n";
 import { SectionFoldout } from "mods/Shared/SectionFoldout";
