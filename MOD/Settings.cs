@@ -1,9 +1,11 @@
-﻿using Game.Input;
+﻿using Colossal.IO.AssetDatabase;
+using Game.Input;
 using Game.Modding;
 using Game.Settings;
 
 namespace ExtraDetailingTools
 {
+    [FileLocation("ModsSettings\\" + nameof(ExtraDetailingTools))]
     [SettingsUIGroupOrder(kQOLGroup, kKeybindingGroup, kQuickActionsGroup)]
     [SettingsUIShowGroupName(kQOLGroup, kKeybindingGroup, kQuickActionsGroup)]
     [SettingsUIKeyboardAction(nameof(OpenTransformTool), Usages.kDefaultUsage, Usages.kEditorUsage, Usages.kToolUsage)]

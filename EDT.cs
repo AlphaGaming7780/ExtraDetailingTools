@@ -59,6 +59,7 @@ namespace ExtraDetailingTools
                 Icons.LoadIcons(fileInfo.DirectoryName);
 
                 m_Settings = new(this);
+                m_Settings.MigrateSettingsFile(nameof(ExtraDetailingTools), Logger);
                 m_Settings.RegisterInOptionsUI();
                 m_Settings.RegisterKeyBindings();
                 AssetDatabase.global.LoadSettings(nameof(ExtraDetailingTools), m_Settings, new Settings(this));
