@@ -33,6 +33,9 @@ namespace ExtraDetailingTools
         [SettingsUISection(kMainSection, kQOLGroup)]
         public ProxyBinding ToggleShowMarker { get; set; }
 
+        [SettingsUISection(kMainSection, kQOLGroup)]
+        public bool TransformSectionInOwnTab { get; set; }
+
         [SettingsUIKeyboardBinding(BindingKeyboard.L, nameof(OpenTransformTool))]
         [SettingsUISection(kTTTSection, kKeybindingGroup)]
         public ProxyBinding OpenTransformTool { get; set; }
@@ -72,6 +75,7 @@ namespace ExtraDetailingTools
         public override void SetDefaults()
         {
             HandleScreenSize = 150;
+            TransformSectionInOwnTab = false;
         }
     }
 }

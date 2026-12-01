@@ -47,12 +47,10 @@
 .draggableLabel {
     cursor: url(cursor://horizontal-can-resize);
     user-select: none;
-    -webkit-user-select: none;
 }
 
 .handle {
     cursor: url(cursor://horizontal-can-resize);
     user-select: none;
-    -webkit-user-select: none;
     flex-shrink: 0;
 }

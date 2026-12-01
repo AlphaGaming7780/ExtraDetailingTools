@@ -14,6 +14,9 @@
 	"Options.OPTION_DESCRIPTION[ExtraDetailingTools.ExtraDetailingTools.EDT.Settings.ToggleShowMarker]": "Toggle the visibility of markers in the scene.",
 	"Options.OPTION[ExtraDetailingTools.ExtraDetailingTools.EDT/ToggleShowMarker/binding]": "Toggle Show Marker",
 
+	"Options.OPTION[ExtraDetailingTools.ExtraDetailingTools.EDT.Settings.TransformSectionInOwnTab]": "Transform Tool in its own tab",
+	"Options.OPTION_DESCRIPTION[ExtraDetailingTools.ExtraDetailingTools.EDT.Settings.TransformSectionInOwnTab]": "Show the Transform Tool section in its own tab of the selected object panel, instead of the Information tab.",
+
 	"Options.OPTION[ExtraDetailingTools.ExtraDetailingTools.EDT.Settings.OpenTransformTool]": "Open Transform Tool",
 	"Options.OPTION_DESCRIPTION[ExtraDetailingTools.ExtraDetailingTools.EDT.Settings.OpenTransformTool]": "Open the Transform Gizmo Tool.",
 	"Options.OPTION[ExtraDetailingTools.ExtraDetailingTools.EDT/OpenTransformTool/binding]": "Open Transform Tool",
@@ -53,6 +56,7 @@
 	"ToolOptions.TOOLTIP[ShowMarker]": "Show/hide the markers.",
 
 	"Tool.TransformGizmoTool.Tooltip": "Open EDT's Transform Gizmo Tool.",
+	"SelectedInfoPanel.TransformTab": "Transform Tool",
 	"Tool.TransformGizmoTool.Modes": "Modes",
 	"Tool.TransformGizmoTool.Default.Tooltip": "Enables the default mode of the tool, used to select objects.",
 	"Tool.TransformGizmoTool.Move.Tooltip": "Enables the Move mode, allowing you to move objects using the gizmo handles.",

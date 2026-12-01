@@ -34,6 +34,8 @@ namespace ExtraDetailingTools.Systems.UI
 
         private bool showAxis = false;
 
+        private ValueBinding<bool> _inOwnTabBinding;
+
         protected override string group => "Transform Tool";
         protected override bool displayForUpgrades => true;
         protected override bool displayForDestroyedObjects => true;
@@ -52,6 +54,24 @@ namespace ExtraDetailingTools.Systems.UI
 
             AddBinding(new TriggerBinding<bool>("EDT", "TransformSection.ShowHighlight", new Action<bool>(ShowHighlight)));
             AddBinding(new TriggerBinding<bool>("EDT", "TransformSection.Opened", new Action<bool>(OnPanelOpened)));
+            AddBinding(_inOwnTabBinding = new ValueBinding<bool>("EDT", "TransformSection.InOwnTab", EDT.m_Settings.TransformSectionInOwnTab));
+
+            EDT.m_Settings.onSettingsApplied += OnSettingsApplied;
+        }
+
+        protected override void OnDestroy()
+        {
+            EDT.m_Settings.onSettingsApplied -= OnSettingsApplied;
+            base.OnDestroy();
+        }
+
+        private void OnSettingsApplied(Game.Settings.Setting setting)
+        {
+            if (_inOwnTabBinding.value == EDT.m_Settings.TransformSectionInOwnTab) return;
+
+            _inOwnTabBinding.Update(EDT.m_Settings.TransformSectionInOwnTab);
+            // The UI picks the tab when the sections are sent: send them again.
+            m_InfoUISystem.RequestUpdate();
         }
 
         protected override void OnPreUpdate()

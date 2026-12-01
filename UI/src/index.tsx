@@ -8,7 +8,7 @@ import { ExtraSnapToolOptions } from "mods/ExtraSnap/ExtraSnap";
 import "mods/ExtraSnap/ObjectToolExtraSnap";
 import { TransformExtraPanel } from "mods/TransformExtraPanel/TransformExtraPanel";
 import { RegisterTransformPanel } from "mods/TransformPanel/RegisterTransformPanel";
-import { CustomizeTabSections } from "./mods/CustomizeTabSections/CustomizeTabSections";
+import { registerTransformSectionTab } from "./mods/TransformSection/TransformSectionTab";
 
 export var registry: ModuleRegistry;
 
@@ -22,8 +22,7 @@ const register: ModRegistrar = (moduleRegistry) => {
     moduleRegistry.extend("game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options.tsx", 'MouseToolOptions', GrassToolUI);
     moduleRegistry.extend("game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options.tsx", 'MouseToolOptions', ExtraSnapToolOptions);
 
-    // Show Transform tool panel in Visual tab
-    // moduleRegistry.extend("game-ui/game/components/selected-info-panel/selected-info-sections/selected-info-sections.tsx", 'CUSTOMIZE_TAB_SECTIONS', CustomizeTabSections as any);
+    registerTransformSectionTab(moduleRegistry);
 
     // moduleRegistry.append('UniversalModMenu', TransformGizmosToolButton);
     // moduleRegistry.append('Menu', HelloWorldComponent);
