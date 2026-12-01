@@ -102,11 +102,7 @@ namespace ExtraDetailingTools
 					}
 
 					string catName = Surfaces.GetCatByRendererPriority(prefab.GetComponent<RenderedArea>() is null ? 0 : prefab.GetComponent<RenderedArea>().m_RendererPriority);
-					prefabUI.m_Group?.RemoveElement(entity);
-					prefabUI.m_Group = PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"{catName} {assetCat.name}");
-					prefabUI.m_Group.AddElement(entity);
-
-					EL.m_EntityManager.AddOrSetComponentData(entity, prefabUI.ToComponentData());
+					PlaceInCategory(entity, prefabUI, PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"{catName} {assetCat.name}"));
 				}
 			}
 		}
@@ -142,9 +138,7 @@ namespace ExtraDetailingTools
 					}
 
 					string catName = Decals.GetCatByDecalName(prefab.name);
-					prefabUI.m_Group?.RemoveElement(entity);
-					prefabUI.m_Group = PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"{catName} {assetCat.name}");
-					prefabUI.m_Group.AddElement(entity);
+					PlaceInCategory(entity, prefabUI, PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"{catName} {assetCat.name}"));
 
                     // Patch 1.3.3 f1 rotation fix
                     if (!prefab.Has<PlaceableObject>())
@@ -156,8 +150,6 @@ namespace ExtraDetailingTools
 						EL.m_EntityManager.AddOrSetComponentData(entity, default(PlaceableObjectData));
 						placeableObject.Initialize(EL.m_EntityManager, entity);
                     }
-
-                    EL.m_EntityManager.AddOrSetComponentData(entity, prefabUI.ToComponentData());
 				}
 			}
 		}
@@ -195,11 +187,7 @@ namespace ExtraDetailingTools
 				// Keep the game's own icon when the fence already has one.
 				if (string.IsNullOrEmpty(prefabUI.m_Icon) && !IsAssetIconLibraryEnabled) prefabUI.m_Icon = $"{Icons.COUIBaseLocation}/Icons/UIAssetCategoryPrefab/{fenceCat.name}.svg";
 
-				prefabUI.m_Group?.RemoveElement(entity);
-				prefabUI.m_Group = fenceCat;
-				prefabUI.m_Group.AddElement(entity);
-
-				EL.m_EntityManager.AddOrSetComponentData(entity, prefabUI.ToComponentData());
+				PlaceInCategory(entity, prefabUI, fenceCat);
 			}
 
 			// Second pass: the old NetLanePrefab, minus the fence lanes that now have a NetFencePrefab.
@@ -225,18 +213,24 @@ namespace ExtraDetailingTools
 						prefabUI.m_Priority = 1;
 					}
 
-					prefabUI.m_Group?.RemoveElement(entity);
-					if (prefab.GetComponent<UtilityLane>()?.m_UtilityType == Game.Net.UtilityTypes.Fence) prefabUI.m_Group = fenceCat;
-					else if (prefab.GetComponent<SecondaryLane>() != null && prefab.GetComponent<ThemeObject>() != null) prefabUI.m_Group = PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"RoadMarking {assetCat.name}");
-					else prefabUI.m_Group = PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"Misc {assetCat.name}");
-					if (!IsAssetIconLibraryEnabled) prefabUI.m_Icon = $"{Icons.COUIBaseLocation}/Icons/UIAssetCategoryPrefab/{prefabUI.m_Group.name}.svg";
-					prefabUI.m_Group.AddElement(entity);
-
-					EL.m_EntityManager.AddOrSetComponentData(entity, prefabUI.ToComponentData());
+					UIAssetChildCategoryPrefab laneCat;
+					if (prefab.GetComponent<UtilityLane>()?.m_UtilityType == Game.Net.UtilityTypes.Fence) laneCat = fenceCat;
+					else if (prefab.GetComponent<SecondaryLane>() != null && prefab.GetComponent<ThemeObject>() != null) laneCat = PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"RoadMarking {assetCat.name}");
+					else laneCat = PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"Misc {assetCat.name}");
+					if (!IsAssetIconLibraryEnabled) prefabUI.m_Icon = $"{Icons.COUIBaseLocation}/Icons/UIAssetCategoryPrefab/{laneCat.name}.svg";
+					PlaceInCategory(entity, prefabUI, laneCat);
 				}
 			}
 
 			EDT.Logger.Info($"NetFence: {netFenceNames.Count} NetFencePrefab, {convertedFenceLanes.Count} piece lanes, NetLanePrefab hidden: {hiddenByPiece} piece lanes, {hiddenByName} old fence lanes.");
+		}
+
+		private static void PlaceInCategory(Entity entity, UIObject prefabUI, UIGroupPrefab category)
+		{
+			if (!UIAssetPlacement.PlaceAssetInCategory(entity, category, prefabUI.m_Priority, UIAssetPlacementMode.Replace))
+			{
+				EDT.Logger.Warn($"Failed to put {EL.m_PrefabSystem.GetPrefabName(entity)} ({entity}) in the category {category?.name}.");
+			}
 		}
 
 		// NetFencePrefab -> sections (+ sub-sections) -> pieces -> NetPieceLanes -> NetLanePrefab
