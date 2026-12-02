@@ -40,7 +40,7 @@
 	"Toolbar.SHOWMARKER": "显示辅助线",
 	"ToolOptions.TOOLTIP[ShowMarker]": "显示/隐藏辅助线。",
 	"Tool.TransformGizmoTool.Tooltip": "打开 EDT 的变换操控器工具。",
-	"SelectedInfoPanel.TransformTab": "Transform Tool",
+	"SelectedInfoPanel.TransformTab": "变换工具",
 	"Tool.TransformGizmoTool.Modes": "模式",
 	"Tool.TransformGizmoTool.Default.Tooltip": "启用该工具的默认模式，用于选择物体。",
 	"Tool.TransformGizmoTool.Move.Tooltip": "启用移动模式，允许您使用操控器移动物体。",
