@@ -40,7 +40,7 @@
 	"Toolbar.SHOWMARKER": "Mostrar marcador",
 	"ToolOptions.TOOLTIP[ShowMarker]": "Mostrar/ocultar los marcadores.",
 	"Tool.TransformGizmoTool.Tooltip": "Abre la herramienta Gizmo de Transformación de EDT.",
-	"SelectedInfoPanel.TransformTab": "Transform Tool",
+	"SelectedInfoPanel.TransformTab": "Herramienta transformación",
 	"Tool.TransformGizmoTool.Modes": "Modos",
 	"Tool.TransformGizmoTool.Default.Tooltip": "Activa el modo predeterminado de la herramienta, usado para seleccionar objetos.",
 	"Tool.TransformGizmoTool.Move.Tooltip": "Activa el modo Mover, permitiéndote mover objetos usando los agarres del gizmo.",
