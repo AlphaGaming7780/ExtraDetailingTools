@@ -4,7 +4,6 @@ using Game;
 using Game.Areas;
 using Game.Buildings;
 using Game.Common;
-using Game.Net;
 using Game.UI.InGame;
 using HarmonyLib;
 using Unity.Entities;
@@ -22,7 +21,16 @@ namespace ExtraDetailingTools.Patches
 
 				Entity selectedEntity = traverse.Property("selectedEntity").GetValue<Entity>();
 
-                traverse.Property("deletable").SetValue(!__instance.EntityManager.HasComponent<Aggregate>(selectedEntity));
+				// Keeps the vanilla cases (districts, service upgrades, lines) and adds the static objects placed on their own
+				// (buildings, props, trees, decals). The other entities (citizens, vehicles, nets...) need more than a Deleted tag.
+				if (traverse.Property("deletable").GetValue<bool>()) return;
+
+				EntityManager entityManager = __instance.EntityManager;
+				bool isStandaloneStaticObject = entityManager.HasComponent<Game.Objects.Object>(selectedEntity)
+					&& entityManager.HasComponent<Game.Objects.Static>(selectedEntity)
+					&& !entityManager.HasComponent<Owner>(selectedEntity);
+
+				traverse.Property("deletable").SetValue(isStandaloneStaticObject);
             }
 		}
 
@@ -42,12 +50,13 @@ namespace ExtraDetailingTools.Patches
 
                 EntityCommandBuffer entityCommandBuffer = m_EndFrameBarrier.CreateCommandBuffer();
 
+				// The game deletes the upgrades of a deleted building, but not the sub-areas of the upgrades placed apart from it.
 				if (__instance.EntityManager.TryGetBuffer<InstalledUpgrade>(selectedEntity, true, out var installedUpgradeBuffer))
 				{
                     foreach (var upgrade in installedUpgradeBuffer)
                     {
                         if (!__instance.EntityManager.TryGetBuffer<SubArea>(upgrade.m_Upgrade, true, out var subAreaBuffer))
-                            return;
+                            continue;
 
                         foreach (SubArea subArea in subAreaBuffer)
                         {
@@ -55,24 +64,6 @@ namespace ExtraDetailingTools.Patches
                         }
                     }
                 }
-
-                // For roads name, but disabled because it cause visual glitchs with connected roads.
-                if (__instance.EntityManager.TryGetBuffer<AggregateElement>(selectedEntity, true, out var aggregateElements))
-                {
-                    foreach (var aggregate in aggregateElements)
-                    {
-                        entityCommandBuffer.AddComponent<Deleted>(aggregate.m_Edge);
-                    }
-                }
-
-
-                //if(__instance.EntityManager.TryGetBuffer<SubNet>(selectedEntity, true, out var subNets))
-                //{
-                //                foreach (var subNet in subNets)
-                //                {
-                //                    entityCommandBuffer.AddComponent<Deleted>(subNet.m_SubNet);
-                //                }
-                //            }
             }
         }
     }
