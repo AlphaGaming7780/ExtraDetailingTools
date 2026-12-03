@@ -52,18 +52,18 @@ You’ll find this alongside the other snapping options in the games UI.
 
 # Translation
 ⚠️ This mod uses crowdin so there maybe inconsistencies with translations due to translations from different translators ⚠️
-- ⚠️French 68% : aricoseco, Morgan Touverey Quilling (mtouverey)
-- ⚠️Chinese Simplified 96% : RilkeXS(无手文) (RilkeXS), 一叶杳舟 (Yao_Zhou)
-- ⚠️Chinese Traditional 68% : Tiger Zhang (tiger42231), boan51204, Source Design (source_design), graimeck, Dennis Wang (baipin)
-- ⚠️German 14% : Konsi, Kai Stammen (stammenkai), Fuchs23
-- ⚠️Italian 1%
-- ⚠️Japanese 1%
-- ⚠️Korean 68% : Twotoolus-FLY-LShst, Hinanchovo, lion mitchell (acelion19)
-- ⚠️Polish 21% : Lisek, karmel68 (BartqeM)
-- ⚠️Portuguese 21% : Tiago Correia (ti4go) -> [European Portuguese Localization mod](https://mods.paradoxplaza.com/mods/92599/Windows)
-- ⚠️Portuguese, Brazilian 14% : Miguel Pereira Campos (mpcamposz), Matheus Bernardes da Rocha Reis (matheusbreis10)
-- ⚠️Russian 14% : Mihail (kaktyc), Albert Antonyan (quoxsii) 
-- ⚠️Spanish 96% : Alex (AlexofCA), elGendo87
+- ⚠️French 51% : aricoseco, Morgan Touverey Quilling (mtouverey)
+- ⚠️Chinese Simplified 98% : RilkeXS(无手文) (RilkeXS), 一叶杳舟 (Yao_Zhou)
+- ⚠️Chinese Traditional 51% : Tiger Zhang (tiger42231), boan51204, Source Design (source_design), graimeck, Dennis Wang (baipin)
+- ⚠️German 10% : Konsi, Kai Stammen (stammenkai), Fuchs23
+- ❌Italian 0%
+- ❌Japanese 0%
+- ⚠️Korean 51% : Twotoolus-FLY-LShst, Hinanchovo, lion mitchell (acelion19)
+- ⚠️Polish 16% : Lisek, karmel68 (BartqeM)
+- ⚠️Portuguese 98% : Tiago Correia (ti4go) -> [European Portuguese Localization mod](https://mods.paradoxplaza.com/mods/92599/Windows)
+- ⚠️Portuguese, Brazilian 10% : Miguel Pereira Campos (mpcamposz), Matheus Bernardes da Rocha Reis (matheusbreis10)
+- ⚠️Russian 10% : Mihail (kaktyc), Albert Antonyan (quoxsii) 
+- ⚠️Spanish 83% : Alex (AlexofCA), elGendo87
 
 # Thanking
 I must particularly thank all the people who helped me in this major project which lasted several months :
@@ -123,6 +123,20 @@ I have also have to thanks all the content creator who try the mod and build ama
 * The Show Marker button moved to the Overlays row of the tool options, with a new icon. The row is created when the tool has no overlay.
 * The new park and biking surfaces of 1.7 are sorted into the matching Surfaces categories (Brick, Concrete, Ground, Pavement, Rock, Wood, Misc).
 * Foldouts (Extra Snap, Transform Tool...) now open smoothly, without growing too far and jumping back.
+
+### Localisation
+* French : 68% → 51%
+* Chinese Simplified : 96% → 98%
+* Chinese Traditional : 68% → 51%
+* German : 14% → 10%
+* Italian : 1% → 0%
+* Japanese : 1% → 0%
+* Korean : 68% → 51%
+* Polish : 21% → 16%
+* Portuguese : 21% → 98%
+* Portuguese, Brazilian : 14% → 10%
+* Russian : 14% → 10%
+* Spanish : 96% → 83%
 	</ChangeLog>
 	<!--External link. supported types are discord, github, youtube, twitch, x, paypal, patreon-->
 	<ExternalLink Type="youtube" Url="https://youtu.be/aALkRFdWOhM?si=nd_caJkElHPi6thE" />
