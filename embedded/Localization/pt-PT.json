@@ -95,6 +95,7 @@
 	"ExtraSnap.ObjectSide.FreeMove.Tooltip": "Permite mover livremente o objeto sem o ajustar.",
 	"ExtraSnap.ObjectSide.SnapToCenter.Tooltip": "Ajusta e alinha o objeto ao centro da face lateral mais próxima do objeto mais próximo.",
 	"ExtraSnap.ObjectSide.SnapToCorner.Tooltip": "Ajusta e alinha o objeto ao canto mais próximo do objeto mais próximo.",
+	"ExtraSnap.ObjectSide.FollowHeight.Tooltip": "Keep the object at the height of the object it snaps to, instead of putting it on the ground.",
 	"ExtraPanelHeaderName[ExtraDetailingTools.Systems.UI.TransformPanel.TransformExtraPanel]": "Painel de transformação",
 	"ExtraPanelTooltip[ExtraDetailingTools.Systems.UI.TransformPanel.TransformExtraPanel]": "Abre a ferramenta de transformação do EDT.",
 	"TransformPanel.COPY_POS": "Copiar a posição.",
