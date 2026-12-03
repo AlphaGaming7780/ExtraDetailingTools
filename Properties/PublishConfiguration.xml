@@ -92,13 +92,18 @@ I have also have to thanks all the content creator who try the mod and build ama
 	<!--Thumbnail-->
 	<Thumbnail Value="Properties/EDT.png" />
 	<!--Screenshot, can be set multiple times-->
+	<Screenshot Value="Properties/Screenshots/TransformTool_Move.png" />
+	<Screenshot Value="Properties/Screenshots/TransformTool_Rotate.png" />
+	<Screenshot Value="Properties/Screenshots/TransformSection.png" />
+	<Screenshot Value="Properties/Screenshots/Settings_1.png" />
+	<Screenshot Value="Properties/Screenshots/Settings_2.png" />
 	<Screenshot Value="Properties/EDT_LONG.png" />
 	<!--Tag, can be set multiple times-->
 	<Tag Value="Code Mod" />
 	<!--Link to the forum post where the mod can be discussed-->
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/extradetailingtools.1675592/" />
 	<!--Version of the mod-->
-	<ModVersion Value="1.3.0" />
+	<ModVersion Value="1.3.1" />
 	<!--Recommended version of the base game to use the mod-->
 	<GameVersion Value="1.7.*" />
 	<!--Dependency for the mod, can be set multiple times-->
@@ -111,48 +116,13 @@ I have also have to thanks all the content creator who try the mod and build ama
 	<!--<ChangeLog Value="" />-->
 	<ChangeLog>
 ### New Features
-* **Transform Gizmo Tool** — move and rotate objects directly in the world with gizmo handles, in game and in the editor. Open it with T, or from the Transform panel.
-  * Move mode (G): axis arrows, plane handles (move in the plane of an axis) and a sphere handle that follows the surface under the cursor, with an Upright toggle to keep the object straight.
-  * Rotate mode (R): rotation rings that keep the same thickness on screen; only the side facing you can be grabbed.
-  * Multi-selection: Shift + Click adds or removes an object, Alt + Click makes it the primary object. Move, rotate, Duplicate, Snap on ground, Undo/Redo and the Transform panel work on the whole selection.
-  * Pivot setting (Median, Bounds center, Primary object or Individual) and Origin setting (object origin, bounding box center or bottom).
-  * Undo / Redo (Ctrl + Z / Ctrl + Y).
-  * Duplicate (Ctrl + D): duplicates keep their tree growth stage and color variation.
-  * Grid: snap position and rotation to a step, per axis (X, Y, Z), in local or global axis. A button uses the object's own size as the step. The grid and the allowed angles are drawn around the gizmo.
-  * Raycast Filter: choose which object types can be selected (static objects, decals, moving objects, water, networks).
-  * Anarchy integration: toggle "Prevent Override" and "Transform Lock" from the tool.
-  * Configurable handle size (50 to 500 px), constant on screen whatever the zoom.
-  * Moving a building updates the terrain under it.
-* **Extra Snap panel** — extra snapping options when placing an object, or moving one with the vanilla Move tool:
-  * Object Surface: put objects on other objects, and on the side or the top of fences.
-  * Object Side: snap against the nearest object, with Free Move, Snap to Center and Snap to Corner modes.
-  * Upright: keep objects vertical while snapping to a surface.
-* **Settings page** — all the new keybindings are rebindable, plus an option to show the Transform Tool section in its own tab of the selected object panel.
+* **Vanilla Assets settings** — choose, for surfaces, decals and net lanes, where the vanilla assets that already have a game category go: added to the Extra Assets Menu too (default), moved to it, or kept in the game menu only. Needs a game restart.
+* **Object Side snap: Follow Height** — new button in the Object Side Snap Mode row: the object stays at the height of the object it snaps to, instead of going down to the ground.
 
 ### Improvements
-* Number inputs (Transform panel, Grid steps) accept math: 200 + 30, (4 - 1) * 2.5, 2^3... Both "," and "." work as decimal separator. Ctrl + Left / Right jumps between numbers, add Shift to select.
-* Moving an object from the Transform panel now updates it like the gizmo does, and closing the panel also closes the Transform Gizmo Tool.
-* Delete now also removes the sub areas of sub buildings, and properly leaves road segments out.
-* Fences (NetFence) are now listed in the Fence NetLanes category.
-* Various UI polish and performance improvements.
-
-### Fixes
-* Updated for game version 1.7.0f1 (Parks &amp; Adventures).
-* Ctrl + A now selects all the text in number fields on every keyboard layout.
-
-### Localisation
-* French : 67% → 68%
-* Chinese Simplified : 100% → 96%
-* Chinese Traditional : 67% → 68%
-* German : 0% → 14%
-* Korean : 67% → 68%
-* Polish : 7% → 21%
-* Portuguese : 7% → 21%
-* Portuguese, Brazilian : 0% → 14%
-* Russian : 0% → 14%
-* Spanish : 100% → 96%
-* Italian : 0% → 1%
-* Japanese : 0% → 1%
+* The Show Marker button moved to the Overlays row of the tool options, with a new icon. The row is created when the tool has no overlay.
+* The new park and biking surfaces of 1.7 are sorted into the matching Surfaces categories (Brick, Concrete, Ground, Pavement, Rock, Wood, Misc).
+* Foldouts (Extra Snap, Transform Tool...) now open smoothly, without growing too far and jumping back.
 	</ChangeLog>
 	<!--External link. supported types are discord, github, youtube, twitch, x, paypal, patreon-->
 	<ExternalLink Type="youtube" Url="https://youtu.be/aALkRFdWOhM?si=nd_caJkElHPi6thE" />

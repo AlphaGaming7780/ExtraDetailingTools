@@ -24,9 +24,12 @@ namespace ExtraDetailingTools.Snapping
     {
         // Snaps controlPoint against the nearest object (bounds proximity, Overridden excluded) in the given mode.
         // Placed and target shapes are the collision volumes when the prefab has one (1.6.5+, like the vanilla overlap checks).
-        public static void Apply(
+        // followTargetHeight: the snap positions take the target pivot height, else the controlPoint one.
+        // Returns true when one of the snap positions replaced bestSnapPosition.
+        public static bool Apply(
             ref SnapContext context,
             ObjectSideSnapMode mode,
+            bool followTargetHeight,
             ControlPoint controlPoint,
             ref ControlPoint bestSnapPosition,
             quaternion placedRotation,
@@ -38,7 +41,7 @@ namespace ExtraDetailingTools.Snapping
 
             if (!context.m_TransformData.HasComponent(targetEntity))
             {
-                return;
+                return false;
             }
 
             // ===== Prefab & target bounds =====
@@ -78,15 +81,18 @@ namespace ExtraDetailingTools.Snapping
                 MathUtils.Intersect(placedQuadAtTarget, placedQuadAtHit) &&
                 MathUtils.Intersect(targetQuad, controlPoint.m_HitPosition.xz);
 
+            float snapHeight = followTargetHeight ? targetTransform.m_Position.y : controlPoint.m_Position.y;
+            ControlPoint previousBest = bestSnapPosition;
+
             switch (mode)
             {
                 case ObjectSideSnapMode.SnapToCenter:
                 {
                     // Edge snap fixed at the middle of the closest edge.
-                    CheckSnapLineCenter(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, new Line2(targetQuad.a, targetQuad.b), snappedYaw, allowSnap);
-                    CheckSnapLineCenter(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, new Line2(targetQuad.b, targetQuad.c), snappedYaw, allowSnap);
-                    CheckSnapLineCenter(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, new Line2(targetQuad.c, targetQuad.d), snappedYaw, allowSnap);
-                    CheckSnapLineCenter(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, new Line2(targetQuad.d, targetQuad.a), snappedYaw, allowSnap);
+                    CheckSnapLineCenter(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, new Line2(targetQuad.a, targetQuad.b), snappedYaw, allowSnap);
+                    CheckSnapLineCenter(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, new Line2(targetQuad.b, targetQuad.c), snappedYaw, allowSnap);
+                    CheckSnapLineCenter(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, new Line2(targetQuad.c, targetQuad.d), snappedYaw, allowSnap);
+                    CheckSnapLineCenter(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, new Line2(targetQuad.d, targetQuad.a), snappedYaw, allowSnap);
                     break;
                 }
 
@@ -94,23 +100,26 @@ namespace ExtraDetailingTools.Snapping
                 {
                     // Corner snap: pushed out along the diagonal by the half extent, flush with both edges.
                     float2 targetCenterXZ = (targetQuad.a + targetQuad.c) * 0.5f;
-                    CheckSnapCorner(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, targetQuad.a, targetCenterXZ, snappedYaw);
-                    CheckSnapCorner(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, targetQuad.b, targetCenterXZ, snappedYaw);
-                    CheckSnapCorner(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, targetQuad.c, targetCenterXZ, snappedYaw);
-                    CheckSnapCorner(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, targetQuad.d, targetCenterXZ, snappedYaw);
+                    CheckSnapCorner(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, targetQuad.a, targetCenterXZ, snappedYaw);
+                    CheckSnapCorner(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, targetQuad.b, targetCenterXZ, snappedYaw);
+                    CheckSnapCorner(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, targetQuad.c, targetCenterXZ, snappedYaw);
+                    CheckSnapCorner(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, targetQuad.d, targetCenterXZ, snappedYaw);
                     break;
                 }
 
                 default: // FreeMove
                 {
                     // ===== Iterate over all target edges =====
-                    CheckSnapLineGeneric(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, new Line2(targetQuad.a, targetQuad.b), snappedYaw, allowSnap);
-                    CheckSnapLineGeneric(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, new Line2(targetQuad.b, targetQuad.c), snappedYaw, allowSnap);
-                    CheckSnapLineGeneric(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, new Line2(targetQuad.c, targetQuad.d), snappedYaw, allowSnap);
-                    CheckSnapLineGeneric(placedBounds, targetTransform, controlPoint, ref bestSnapPosition, new Line2(targetQuad.d, targetQuad.a), snappedYaw, allowSnap);
+                    CheckSnapLineGeneric(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, new Line2(targetQuad.a, targetQuad.b), snappedYaw, allowSnap);
+                    CheckSnapLineGeneric(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, new Line2(targetQuad.b, targetQuad.c), snappedYaw, allowSnap);
+                    CheckSnapLineGeneric(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, new Line2(targetQuad.c, targetQuad.d), snappedYaw, allowSnap);
+                    CheckSnapLineGeneric(placedBounds, snapHeight, controlPoint, ref bestSnapPosition, new Line2(targetQuad.d, targetQuad.a), snappedYaw, allowSnap);
                     break;
                 }
             }
+
+            return math.any(previousBest.m_Position != bestSnapPosition.m_Position)
+                || math.any(previousBest.m_SnapPriority != bestSnapPosition.m_SnapPriority);
         }
 
         public static Entity FindNearbySideTarget(ref SnapContext context, ControlPoint controlPoint, ObjectGeometryData placedGeometryData)
@@ -267,7 +276,7 @@ namespace ExtraDetailingTools.Snapping
 
         private static void CheckSnapLineGeneric(
             Bounds3 bounds,                    // Bounds of the PLACED prefab
-            Transform targetTransform,          // Transform of the TARGET object
+            float height,                       // Pivot height of the snap position
             ControlPoint controlPoint,
             ref ControlPoint bestPosition,
             Line2 line,
@@ -319,7 +328,7 @@ namespace ExtraDetailingTools.Snapping
             ControlPoint snapPosition = controlPoint;
             snapPosition.m_OriginalEntity = Entity.Null;
             snapPosition.m_Position.xz = snappedXZ;
-            snapPosition.m_Position.y = targetTransform.m_Position.y;
+            snapPosition.m_Position.y = height;
 
             // Rotation aligned to target edge
             snapPosition.m_Direction = math.mul(rotation, new float3(0f, 0f, 1f)).xz;
@@ -341,7 +350,7 @@ namespace ExtraDetailingTools.Snapping
         // Like CheckSnapLineGeneric, but at the edge midpoint instead of following the cursor.
         private static void CheckSnapLineCenter(
             Bounds3 bounds,                    // Bounds of the PLACED prefab
-            Transform targetTransform,          // Transform of the TARGET object
+            float height,                       // Pivot height of the snap position
             ControlPoint controlPoint,
             ref ControlPoint bestPosition,
             Line2 line,
@@ -376,7 +385,7 @@ namespace ExtraDetailingTools.Snapping
             ControlPoint snapPosition = controlPoint;
             snapPosition.m_OriginalEntity = Entity.Null;
             snapPosition.m_Position.xz = snappedXZ;
-            snapPosition.m_Position.y = targetTransform.m_Position.y;
+            snapPosition.m_Position.y = height;
 
             snapPosition.m_Direction = math.mul(rotation, new float3(0f, 0f, 1f)).xz;
             snapPosition.m_Rotation = ToolUtils.CalculateRotation(snapPosition.m_Direction);
@@ -396,7 +405,7 @@ namespace ExtraDetailingTools.Snapping
 
         private static void CheckSnapCorner(
             Bounds3 bounds,                    // Bounds of the PLACED prefab
-            Transform targetTransform,          // Transform of the TARGET object
+            float height,                       // Pivot height of the snap position
             ControlPoint controlPoint,
             ref ControlPoint bestPosition,
             float2 corner,
@@ -429,7 +438,7 @@ namespace ExtraDetailingTools.Snapping
             ControlPoint snapPosition = controlPoint;
             snapPosition.m_OriginalEntity = Entity.Null;
             snapPosition.m_Position.xz = snappedXZ;
-            snapPosition.m_Position.y = targetTransform.m_Position.y;
+            snapPosition.m_Position.y = height;
 
             snapPosition.m_Direction = math.mul(rotation, new float3(0f, 0f, 1f)).xz;
             snapPosition.m_Rotation = ToolUtils.CalculateRotation(snapPosition.m_Direction);

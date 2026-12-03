@@ -48,10 +48,13 @@ namespace ExtraDetailingTools.ExtraSnap
 
 
         ObjectSideSnapMode m_ObjectSideSnapMode = ObjectSideSnapMode.FreeMove;
+        // Object Side: the object keeps the height of the object it snaps to, instead of the terrain / surface one.
+        bool m_ObjectSideFollowHeight;
 
 
         // Trigger Bindings
         readonly TriggerBinding<ObjectSideSnapMode> m_ObjectSideSnap;
+        readonly TriggerBinding<bool> m_ObjectSideFollowHeightBinding;
 
         // Address of the tool persistent NativeReference<Rotation> data, so the job writes the real rotation.
         readonly IntPtr m_RotationPtr;
@@ -67,11 +70,18 @@ namespace ExtraDetailingTools.ExtraSnap
             m_SelectedSnap &= ~(ObjectToolExtraSnap.ObjectSide | ObjectToolExtraSnap.Upright);
 
             m_ObjectSideSnap = AddTriggerBinding<ObjectSideSnapMode>("SetObjectSideSnapMode", (v) => SetObjectSideSnapMode(v), new EnumReader<ObjectSideSnapMode>());
+            m_ObjectSideFollowHeightBinding = AddTriggerBinding<bool>("SetObjectSideFollowHeight", (v) => SetObjectSideFollowHeight(v));
         }
 
         private void SetObjectSideSnapMode(ObjectSideSnapMode v)
         {
             m_ObjectSideSnapMode = v;
+            MarkDirty();
+        }
+
+        private void SetObjectSideFollowHeight(bool v)
+        {
+            m_ObjectSideFollowHeight = v;
             MarkDirty();
         }
 
@@ -182,6 +192,7 @@ namespace ExtraDetailingTools.ExtraSnap
                 m_EditorMode = IsEditor,
                 m_Snap = GetActualSnap(),
                 m_ObjectSideSnapMode = m_ObjectSideSnapMode,
+                m_ObjectSideFollowHeight = m_ObjectSideFollowHeight,
                 m_Mode = m_Tool.actualMode,
                 m_Prefab = m_PrefabSystem.GetEntity(traverse.Field("m_Prefab").GetValue<PrefabBase>()),
                 m_Selected = selected,
@@ -203,6 +214,8 @@ namespace ExtraDetailingTools.ExtraSnap
         {
             writer.PropertyName("ObjectSideSnapMode");
             writer.Write((uint)m_ObjectSideSnapMode);
+            writer.PropertyName("ObjectSideFollowHeight");
+            writer.Write(m_ObjectSideFollowHeight);
         }
 
 #if RELEASE
@@ -215,6 +228,8 @@ namespace ExtraDetailingTools.ExtraSnap
             [ReadOnly] public ObjectToolExtraSnap m_Snap;
 
             [ReadOnly] public ObjectSideSnapMode m_ObjectSideSnapMode;
+
+            [ReadOnly] public bool m_ObjectSideFollowHeight;
 
             [ReadOnly] public Mode m_Mode;
 
@@ -249,9 +264,14 @@ namespace ExtraDetailingTools.ExtraSnap
                     SnapNetFence.Snap(ref m_Context, controlPoint, m_ViewOrigin, ref bestSnapPosition);
                 }
 
+                // The side snap is the last one: if it won, bestSnapPosition is at the target height until CalculateHeight.
+                bool keepSideSnapHeight = false;
+                float sideSnapHeight = 0f;
                 if ((m_Snap & ObjectToolExtraSnap.ObjectSide) != ObjectToolExtraSnap.None && m_Context.m_ObjectGeometryData.TryGetComponent(m_Prefab, out var placedGeometryData))
                 {
-                    SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, controlPoint, ref bestSnapPosition, RotationRef.m_Rotation, m_Prefab, placedGeometryData);
+                    bool sideSnapped = SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, m_ObjectSideFollowHeight, controlPoint, ref bestSnapPosition, RotationRef.m_Rotation, m_Prefab, placedGeometryData);
+                    keepSideSnapHeight = sideSnapped && m_ObjectSideFollowHeight;
+                    sideSnapHeight = bestSnapPosition.m_Position.y;
                 }
 
                 //if (!m_EditorMode && (m_Snap & Snap.AutoParent) != Snap.None && controlPoint.m_OriginalEntity != Entity.Null)
@@ -262,6 +282,14 @@ namespace ExtraDetailingTools.ExtraSnap
 
                 SnapObjectSurface.CalculateHeight(ref m_Context, m_Prefab, ref bestSnapPosition);
                 SnapObjectSurface.SnapRoadSurfaceHeight(ref m_Context, m_Prefab, controlPoint, ref bestSnapPosition);
+
+                // CalculateHeight put it on the terrain (the side snap has no original entity): back to the target height,
+                // with the placement offset like on an object.
+                if (keepSideSnapHeight)
+                {
+                    m_Context.m_PlaceableObjectData.TryGetComponent(m_Prefab, out PlaceableObjectData placeableObjectData);
+                    bestSnapPosition.m_Position.y = sideSnapHeight + placeableObjectData.m_PlacementOffset.y;
+                }
 
                 // The surface tilt changes every frame, flagging it as snapped would lock manual rotation.
                 RotationRef.m_IsSnapped = false;

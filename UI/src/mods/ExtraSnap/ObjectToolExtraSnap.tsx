@@ -24,6 +24,7 @@ enum ObjectSideSnapMode {
 
 interface ObjectToolExtra extends ExtraSnapBase {
     ObjectSideSnapMode: ObjectSideSnapMode;
+    ObjectSideFollowHeight: boolean;
 }
 
 function ObjectToolExtraSnapRenderer(extraSnap: ObjectToolExtra): JSX.Element {
@@ -120,6 +121,16 @@ function ObjectToolExtraSnapRenderer(extraSnap: ObjectToolExtra): JSX.Element {
                     selected={extraSnap.ObjectSideSnapMode === ObjectSideSnapMode.SnapToCorner}
                     disabled={!isSelected(ObjectToolExtraSnap.ObjectSide)}
                     onSelect={() => SetObjectSideSnapMode(ObjectSideSnapMode.SnapToCorner)}
+                    className={Styles.toolButtonFoldout}
+                />
+
+                <ToolButton
+                    focusKey={FOCUS_DISABLED$}
+                    tooltip={translate("ExtraSnap.ObjectSide.FollowHeight.Tooltip", "Keep the object at the height of the object it snaps to, instead of putting it on the ground.")}
+                    src="coui://extradetailingtools/Icons/ExtraSnap/FollowHeight.svg"
+                    selected={extraSnap.ObjectSideFollowHeight}
+                    disabled={!isSelected(ObjectToolExtraSnap.ObjectSide)}
+                    onSelect={() => extraSnap.Trigger(`SetObjectSideFollowHeight`, !extraSnap.ObjectSideFollowHeight)}
                     className={Styles.toolButtonFoldout}
                 />
                         

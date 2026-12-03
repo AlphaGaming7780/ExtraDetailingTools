@@ -62,6 +62,7 @@ namespace ExtraDetailingTools.Systems.Tools
             // Object Side Snap, Move only. Not enabled by the tool yet.
             [ReadOnly] public bool m_ObjectSideSnapEnabled;
             [ReadOnly] public ObjectSideSnapMode m_ObjectSideSnapMode;
+            [ReadOnly] public bool m_ObjectSideFollowHeight; // Else the dragged height is kept.
 
             public SnapContext m_Context;
 
@@ -231,7 +232,7 @@ namespace ExtraDetailingTools.Systems.Tools
                     if (m_ObjectSideSnapEnabled && m_Context.m_PrefabRefData.TryGetComponent(m_SelectedEntity, out PrefabRef prefabRef)
                         && m_Context.m_ObjectGeometryData.TryGetComponent(prefabRef.m_Prefab, out ObjectGeometryData placedGeometryData))
                     {
-                        SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, raw, ref best, raw.m_Rotation, prefabRef.m_Prefab, placedGeometryData);
+                        SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, m_ObjectSideFollowHeight, raw, ref best, raw.m_Rotation, prefabRef.m_Prefab, placedGeometryData);
                     }
 
                     delta.Position = best.m_Position - m_DragStartGizmoPos;

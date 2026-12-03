@@ -50,6 +50,14 @@
     box-sizing: border-box;
 }
 
+// When the foldout opens, the game animation lays the content out at 0px height and measures it
+// (scrollHeight) to know how far to grow. Gameface then squeezes each row down to its padding, the
+// measure is wrong, and the animation grows to that height before jumping to the real one.
+// min-height: auto keeps each row at its content height, so the first measure is the final height.
+.content > * {
+    min-height: auto;
+}
+
 .toolButtonFoldout
 {
     margin-bottom: 0px;
