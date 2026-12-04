@@ -1,7 +1,7 @@
 {
 	"Options.SECTION[ExtraDetailingTools.ExtraDetailingTools.EDT]": "Extra Detailing Tools",
 	"Options.TAB[ExtraDetailingTools.ExtraDetailingTools.EDT.Main]": "Główne",
-	"Options.TAB[ExtraDetailingTools.ExtraDetailingTools.EDT.TransformTool]": "Transform Tool",
+	"Options.TAB[ExtraDetailingTools.ExtraDetailingTools.EDT.TransformTool]": "Narzędzie transformacji",
 	"Options.GROUP[ExtraDetailingTools.ExtraDetailingTools.EDT.QOL]": "Jakość życia",
 	"Options.GROUP[ExtraDetailingTools.ExtraDetailingTools.EDT.KeyBinding]": "Key Bindings",
 	"Options.GROUP[ExtraDetailingTools.ExtraDetailingTools.EDT.QuickActions]": "Quick Actions",
