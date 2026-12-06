@@ -86,7 +86,7 @@
 	"Tool.TransformGizmoTool.Pivot.Median.Tooltip": "Transform the selection around its median point.",
 	"Tool.TransformGizmoTool.Pivot.BoundsCenter.Tooltip": "Transform the selection around the center of its bounding box.",
 	"Tool.TransformGizmoTool.Pivot.Primary.Tooltip": "Transform the selection around the primary (last selected) object.",
-	"Tool.TransformGizmoTool.Pivot.Individual.Tooltip": "Transform each object around its own origin.",
+	"Tool.TransformGizmoTool.Pivot.Individual.Tooltip": "Transformuj każdy obiekt względem jego własnego punktu początkowego.",
 	"ExtraSnap.Title": "Dodatkowe przyciąganie",
 	"ExtraSnap.ObjectSurface.Tooltip": "Przyciągnij do powierzchni obiektu",
 	"ExtraSnap.Upright.Tooltip": "Przyciągaj do góry",
