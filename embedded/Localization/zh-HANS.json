@@ -95,7 +95,7 @@
 	"ExtraSnap.ObjectSide.FreeMove.Tooltip": "允许物体自由移动而不会吸附。",
 	"ExtraSnap.ObjectSide.SnapToCenter.Tooltip": "将物体吸附并对齐到最近物体最近一侧的中心。",
 	"ExtraSnap.ObjectSide.SnapToCorner.Tooltip": "将物体吸附并对齐至最近物体的顶角。",
-	"ExtraSnap.ObjectSide.FollowHeight.Tooltip": "Keep the object at the height of the object it snaps to, instead of putting it on the ground.",
+	"ExtraSnap.ObjectSide.FollowHeight.Tooltip": "使该对象保持在与其吸附对象相同的高度，而不是将其放置在地面上。",
 	"ExtraPanelHeaderName[ExtraDetailingTools.Systems.UI.TransformPanel.TransformExtraPanel]": "变换面板",
 	"ExtraPanelTooltip[ExtraDetailingTools.Systems.UI.TransformPanel.TransformExtraPanel]": "打开 EDT 的变换操控器工具。",
 	"TransformPanel.COPY_POS": "复制位置。",
