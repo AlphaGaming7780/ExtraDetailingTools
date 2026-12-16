@@ -26,6 +26,8 @@ namespace ExtraDetailingTools.Snapping
         [ReadOnly] public ComponentLookup<Game.Buildings.ServiceUpgrade> m_ServiceUpgradeData;
         [ReadOnly] public ComponentLookup<Game.Common.Terrain> m_TerrainEntityData;
         [ReadOnly] public ComponentLookup<Game.Net.EdgeGeometry> m_EdgeGeometryData;
+        [ReadOnly] public ComponentLookup<Game.Net.StartNodeGeometry> m_StartNodeGeometryData;
+        [ReadOnly] public ComponentLookup<Game.Net.EndNodeGeometry> m_EndNodeGeometryData;
         [ReadOnly] public ComponentLookup<Game.Net.Composition> m_CompositionData;
         [ReadOnly] public ComponentLookup<NetCompositionData> m_PrefabCompositionData;
         [ReadOnly] public BufferLookup<NetCompositionPiece> m_PrefabCompositionPieces;
@@ -55,6 +57,8 @@ namespace ExtraDetailingTools.Snapping
                 m_ServiceUpgradeData = system.GetComponentLookup<Game.Buildings.ServiceUpgrade>(true),
                 m_TerrainEntityData = system.GetComponentLookup<Game.Common.Terrain>(true),
                 m_EdgeGeometryData = system.GetComponentLookup<Game.Net.EdgeGeometry>(true),
+                m_StartNodeGeometryData = system.GetComponentLookup<Game.Net.StartNodeGeometry>(true),
+                m_EndNodeGeometryData = system.GetComponentLookup<Game.Net.EndNodeGeometry>(true),
                 m_CompositionData = system.GetComponentLookup<Game.Net.Composition>(true),
                 m_PrefabCompositionData = system.GetComponentLookup<NetCompositionData>(true),
                 m_PrefabCompositionPieces = system.GetBufferLookup<NetCompositionPiece>(true),

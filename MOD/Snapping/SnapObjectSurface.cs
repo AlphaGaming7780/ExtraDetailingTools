@@ -52,8 +52,8 @@ namespace ExtraDetailingTools.Snapping
             }
             PlaceableObjectData placeableObjectData = context.m_PlaceableObjectData[prefab];
 
-            // On an object or a NetFence (SnapNetFence), the snap point is already at the right height.
-            if (context.m_TransformData.HasComponent(controlPoint.m_OriginalEntity) || SnapNetFence.IsNetFence(ref context, controlPoint.m_OriginalEntity))
+            // On an object or a net (SnapNetFence, SnapNetSurface), the snap point is already at the right height.
+            if (context.m_TransformData.HasComponent(controlPoint.m_OriginalEntity) || SnapNetSurface.IsNet(ref context, controlPoint.m_OriginalEntity))
             {
                 controlPoint.m_Position.y += placeableObjectData.m_PlacementOffset.y;
                 return;
@@ -126,6 +126,7 @@ namespace ExtraDetailingTools.Snapping
             if (objectSurface && !upright && hasGeometry
                 && context.m_TerrainEntityData.HasComponent(raw.m_OriginalEntity)
                 && !context.m_TransformData.HasComponent(controlPoint.m_OriginalEntity)
+                && !SnapNetSurface.IsNet(ref context, controlPoint.m_OriginalEntity) // A road wall seen over the terrain keeps its normal.
                 && (placeableObjectData.m_Flags & PlacementFlags.Wall) == PlacementFlags.None)
             {
                 controlPoint.m_HitDirection = CalculateTerrainNormal(ref context.m_TerrainHeightData, controlPoint.m_Position, controlPoint.m_Rotation, geometryData.m_Bounds);

@@ -28,6 +28,7 @@ namespace ExtraDetailingTools
         private static MethodInfo _tryUpdateTransformLockComponent;
         private static MethodInfo _getAnarchyComponentType;
         private static MethodInfo _getTransformLockComponentType;
+        private static MethodInfo _getAnarchyToggleState;
 
         public static bool IsAvailable => GetBridgeType() != null;
 
@@ -88,6 +89,8 @@ namespace ExtraDetailingTools
 
             _getAnarchyComponentType       = _bridgeType.GetMethod("GetAnarchyComponentType",       flags, null, Type.EmptyTypes, null);
             _getTransformLockComponentType = _bridgeType.GetMethod("GetTransformLockComponentType", flags, null, Type.EmptyTypes, null);
+
+            _getAnarchyToggleState = _bridgeType.GetMethod("GetAnarchyToggleState", flags, null, Type.EmptyTypes, null);
         }
 
         private static bool InvokeBool(MethodInfo method, string name, params object[] args)
@@ -129,10 +132,13 @@ namespace ExtraDetailingTools
 
         // ── Misc ──
 
-        public static bool IsEnabled()
+        /// <summary>
+        /// Whether the Anarchy toggle is on. False when Anarchy isn't loaded, or when its version has no GetAnarchyToggleState.
+        /// </summary>
+        public static bool GetAnarchyToggleState()
         {
             if (GetBridgeType() == null) return false;
-            return true; // Placeholder for potential future functionality, currently just checks for bridge presence
+            return InvokeBool(_getAnarchyToggleState, nameof(GetAnarchyToggleState));
         }
 
         // ── Tool Registration ──

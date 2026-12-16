@@ -97,7 +97,8 @@ namespace ExtraDetailingTools
 
                 //PrefabsHelper.LoadPrefabsInDirectory(Path.Combine(fileInfo.Directory.FullName, "Prefabs"));
 
-                MainThreadDispatcher.RegisterUpdater(() => { AnarchyBridge.Initialize(true); });
+                ModHelper.AddOnInitialize(() => { AnarchyBridge.Initialize(true); });
+                ModHelper.AddOnActivePlaysetChanged(() => { AnarchyBridge.Initialize(true); });
 
 #if Extra4
                 GameGrassPrefab gameGrassPrefab = UnityEngine.ScriptableObject.CreateInstance<GameGrassPrefab>();

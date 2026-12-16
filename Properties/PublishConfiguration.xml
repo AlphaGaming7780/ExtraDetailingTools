@@ -118,11 +118,15 @@ I have also have to thanks all the content creator who try the mod and build ama
 ### New Features
 * **Vanilla Assets settings** — choose, for surfaces, decals and net lanes, where the vanilla assets that already have a game category go: added to the Extra Assets Menu too (default), moved to it, or kept in the game menu only. Needs a game restart.
 * **Object Side snap: Follow Height** — new button in the Object Side Snap Mode row: the object stays at the height of the object it snaps to, instead of going down to the ground.
+* **Object Surface snap: targets** — new row of buttons to choose what the snap can hit: objects, decals, roads (also on bridges), side walls of raised roads and retaining walls of lowered roads, pedestrian paths, tracks, fences and hedges, and water. Lowered roads are reached through the terrain over them. The filter is in the raycast, not after the hit.
 
 ### Improvements
 * The Show Marker button moved to the Overlays row of the tool options, with a new icon. The row is created when the tool has no overlay.
 * The new park and biking surfaces of 1.7 are sorted into the matching Surfaces categories (Brick, Concrete, Ground, Pavement, Rock, Wood, Misc).
 * Foldouts (Extra Snap, Transform Tool...) now open smoothly, without growing too far and jumping back.
+
+### Fixes
+* Bus stops, tram stops and other objects attached to a road can be placed on elevated roads again (they were put on the ground under the bridge).
 
 ### Localisation
 * French : 51% → 100%
