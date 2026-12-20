@@ -132,6 +132,7 @@ namespace ExtraDetailingTools.Systems
 
                 JobHandle jobHandle = updateGrassMapTextures.Schedule(Dependency);
                 this.m_ModificationEndBarrier.AddJobHandleForProducer(jobHandle);
+                m_TerrainSystem.AddCPUHeightReader(jobHandle);
                 brushTextureData.Dispose(jobHandle);
                 Dependency = jobHandle;
                 //jobHandle.Complete();
