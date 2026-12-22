@@ -39,7 +39,7 @@ namespace ExtraDetailingTools
         [SettingsUISection(kMainSection, kQOLGroup)]
         public bool TransformSectionInOwnTab { get; set; }
 
-        // Read when the prefabs are edited, at game start: a change needs a restart.
+        // Applied at once: EditEntities puts the assets back in their game category and places them again.
         [SettingsUISection(kMainSection, kVanillaAssetsGroup)]
         public VanillaAssetPlacement SurfacesPlacement { get; set; } = VanillaAssetPlacement.Add;
 

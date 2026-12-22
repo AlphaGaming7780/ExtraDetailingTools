@@ -94,6 +94,7 @@ namespace ExtraDetailingTools
                 //objectToolSystem = updateSystem.World.GetOrCreateSystemManaged<ObjectToolSystem>();
                 ExtraSnapUISystem extraSnapUISystem = updateSystem.World.GetOrCreateSystemManaged<ExtraSnapUISystem>();
                 extraSnapUISystem.RegisterInstance<ObjectToolSystemExtraSnap>();
+                extraSnapUISystem.RegisterInstance<NetToolSystemExtraSnap>();
 
                 //PrefabsHelper.LoadPrefabsInDirectory(Path.Combine(fileInfo.Directory.FullName, "Prefabs"));
 

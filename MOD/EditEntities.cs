@@ -10,6 +10,8 @@ using ExtraLib.Systems.UI;
 using ExtraLib.ClassExtension;
 using ExtraLib.Helpers;
 using ExtraLib.Prefabs;
+using Colossal.UI.Binding;
+using HarmonyLib;
 
 namespace ExtraDetailingTools
 {
@@ -18,8 +20,39 @@ namespace ExtraDetailingTools
 		private static bool? isAssetIconLibraryEnabled;
 		public static bool IsAssetIconLibraryEnabled => isAssetIconLibraryEnabled ??= GameManager.instance.modManager.ListModsEnabled().Any(x => x.StartsWith("AssetIconLibrary,"));
 
+		private enum AssetKind { Surfaces, Decals, NetLanes }
+
+		/// <summary>A vanilla asset that has a category in the game's menus, and where it was before EDT moved it.</summary>
+		private sealed class PlacedAsset
+		{
+			public Entity Entity;
+			public UIGroupPrefab Category;
+			public int Priority;
+			public Entity OriginalGroup;
+			public int OriginalPriority;
+		}
+
+		private static readonly Dictionary<AssetKind, Dictionary<Entity, PlacedAsset>> s_PlacedAssets = new()
+		{
+			{ AssetKind.Surfaces, new() },
+			{ AssetKind.Decals, new() },
+			{ AssetKind.NetLanes, new() },
+		};
+
+		// The placement the assets are currently in, to only redo the types whose setting changed.
+		private static readonly Dictionary<AssetKind, VanillaAssetPlacement> s_AppliedPlacements = new();
+
+		private static VanillaAssetPlacement GetPlacement(AssetKind kind) => kind switch
+		{
+			AssetKind.Surfaces => EDT.m_Settings.SurfacesPlacement,
+			AssetKind.Decals => EDT.m_Settings.DecalsPlacement,
+			_ => EDT.m_Settings.NetLanesPlacement,
+		};
+
 		internal static void SetupEditEntities()
 		{
+			EDT.m_Settings.onSettingsApplied += OnSettingsApplied;
+
 			EntityQueryDesc surfaceEntityQueryDesc = new()
 			{
 				All = new[] { ComponentType.ReadOnly<SurfaceData>() },
@@ -102,7 +135,7 @@ namespace ExtraDetailingTools
 					}
 
 					string catName = Surfaces.GetCatByRendererPriority(prefab.GetComponent<RenderedArea>() is null ? 0 : prefab.GetComponent<RenderedArea>().m_RendererPriority);
-					PlaceInCategory(entity, prefabUI, PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"{catName} {assetCat.name}"), EDT.m_Settings.SurfacesPlacement);
+					PlaceInCategory(entity, prefabUI, PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"{catName} {assetCat.name}"), AssetKind.Surfaces);
 				}
 			}
 		}
@@ -138,7 +171,7 @@ namespace ExtraDetailingTools
 					}
 
 					string catName = Decals.GetCatByDecalName(prefab.name);
-					PlaceInCategory(entity, prefabUI, PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"{catName} {assetCat.name}"), EDT.m_Settings.DecalsPlacement);
+					PlaceInCategory(entity, prefabUI, PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"{catName} {assetCat.name}"), AssetKind.Decals);
 
                     // Patch 1.3.3 f1 rotation fix
                     if (!prefab.Has<PlaceableObject>())
@@ -187,7 +220,7 @@ namespace ExtraDetailingTools
 				// Keep the game's own icon when the fence already has one.
 				if (string.IsNullOrEmpty(prefabUI.m_Icon) && !IsAssetIconLibraryEnabled) prefabUI.m_Icon = $"{Icons.COUIBaseLocation}/Icons/UIAssetCategoryPrefab/{fenceCat.name}.svg";
 
-				PlaceInCategory(entity, prefabUI, fenceCat, EDT.m_Settings.NetLanesPlacement);
+				PlaceInCategory(entity, prefabUI, fenceCat, AssetKind.NetLanes);
 			}
 
 			// Second pass: the old NetLanePrefab, minus the fence lanes that now have a NetFencePrefab.
@@ -218,7 +251,7 @@ namespace ExtraDetailingTools
 					else if (prefab.GetComponent<SecondaryLane>() != null && prefab.GetComponent<ThemeObject>() != null) laneCat = PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"RoadMarking {assetCat.name}");
 					else laneCat = PrefabsHelper.GetOrCreateUIAssetChildCategoryPrefab(assetCat, $"Misc {assetCat.name}");
 					if (!IsAssetIconLibraryEnabled) prefabUI.m_Icon = $"{Icons.COUIBaseLocation}/Icons/UIAssetCategoryPrefab/{laneCat.name}.svg";
-					PlaceInCategory(entity, prefabUI, laneCat, EDT.m_Settings.NetLanesPlacement);
+					PlaceInCategory(entity, prefabUI, laneCat, AssetKind.NetLanes);
 				}
 			}
 
@@ -227,20 +260,120 @@ namespace ExtraDetailingTools
 
 		/// <summary>
 		/// Puts the asset in its Extra Assets Menu (EAM) category, following the setting of its type. An asset with no category in the game's
-		/// menus (only shown by EDT) always goes to the EAM, whatever the setting.
+		/// menus (only shown by EDT) always goes to the EAM, whatever the setting. The others are remembered with their game category,
+		/// so a change of the setting can put them back there and place them again.
 		/// </summary>
-		private static void PlaceInCategory(Entity entity, UIObject prefabUI, UIGroupPrefab category, VanillaAssetPlacement placement)
+		private static void PlaceInCategory(Entity entity, UIObject prefabUI, UIGroupPrefab category, AssetKind kind)
 		{
-			bool hasGameCategory = prefabUI.m_Group != null
-				|| (EL.m_EntityManager.TryGetComponent(entity, out UIObjectData uiObjectData) && uiObjectData.m_Group != Entity.Null);
+			VanillaAssetPlacement placement = GetPlacement(kind);
+			s_AppliedPlacements[kind] = placement;
 
-			if (hasGameCategory && placement == VanillaAssetPlacement.Keep) return;
+			Dictionary<Entity, PlacedAsset> placedAssets = s_PlacedAssets[kind];
+			if (placedAssets.TryGetValue(entity, out PlacedAsset placed))
+			{
+				// Already placed once: its current category may be the EAM one, so the recorded game category is kept.
+				Restore(placed);
+				placed.Category = category;
+				placed.Priority = prefabUI.m_Priority;
+				Apply(placed, placement);
+				return;
+			}
 
-			UIAssetPlacementMode mode = hasGameCategory && placement == VanillaAssetPlacement.Add ? UIAssetPlacementMode.Add : UIAssetPlacementMode.Replace;
-			if (!UIAssetPlacement.PlaceAssetInCategory(entity, category, prefabUI.m_Priority, mode))
+			bool hasUIObjectData = EL.m_EntityManager.TryGetComponent(entity, out UIObjectData uiObjectData);
+			Entity originalGroup = hasUIObjectData ? uiObjectData.m_Group : Entity.Null;
+			if (originalGroup == Entity.Null && prefabUI.m_Group != null)
+			{
+				UIGroupPrefab resolved = UIAssetCategoryMerge.Resolve(prefabUI.m_Group);
+				if (resolved == null || !EL.m_PrefabSystem.TryGetEntity(resolved, out originalGroup)) originalGroup = Entity.Null;
+			}
+
+			bool hasGameCategory = prefabUI.m_Group != null || originalGroup != Entity.Null;
+			if (!hasGameCategory)
+			{
+				PlaceAsset(entity, category, prefabUI.m_Priority, UIAssetPlacementMode.Replace);
+				return;
+			}
+
+			placed = new PlacedAsset
+			{
+				Entity = entity,
+				Category = category,
+				Priority = prefabUI.m_Priority,
+				OriginalGroup = originalGroup,
+				OriginalPriority = hasUIObjectData ? uiObjectData.m_Priority : prefabUI.m_Priority,
+			};
+
+			// Without its game category's entity the asset couldn't be put back: it isn't tracked, the setting applies at the next start.
+			if (originalGroup != Entity.Null) placedAssets[entity] = placed;
+			Apply(placed, placement);
+		}
+
+		private static void Apply(PlacedAsset placed, VanillaAssetPlacement placement)
+		{
+			if (placement == VanillaAssetPlacement.Keep) return;
+			PlaceAsset(placed.Entity, placed.Category, placed.Priority, placement == VanillaAssetPlacement.Add ? UIAssetPlacementMode.Add : UIAssetPlacementMode.Replace);
+		}
+
+		/// <summary>Takes the asset out of its EAM category and puts it back in its game category, as it was before EDT.</summary>
+		private static void Restore(PlacedAsset placed)
+		{
+			// Add: the EAM category is an additional one.
+			UIAssetPlacement.RemoveAssetFromAdditionalCategory(placed.Entity, placed.Category);
+
+			// Replace: the EAM category is the main one.
+			UIGroupPrefab eamCategory = UIAssetCategoryMerge.Resolve(placed.Category);
+			if (eamCategory == null || !EL.m_PrefabSystem.TryGetEntity(eamCategory, out Entity eamEntity)) return;
+			if (!EL.m_EntityManager.TryGetComponent(placed.Entity, out UIObjectData uiObjectData) || uiObjectData.m_Group != eamEntity) return;
+			if (!EL.m_PrefabSystem.TryGetPrefab(placed.OriginalGroup, out UIGroupPrefab originalGroup)) return;
+
+			PlaceAsset(placed.Entity, originalGroup, placed.OriginalPriority, UIAssetPlacementMode.Replace);
+		}
+
+		private static void PlaceAsset(Entity entity, UIGroupPrefab category, int priority, UIAssetPlacementMode mode)
+		{
+			if (!UIAssetPlacement.PlaceAssetInCategory(entity, category, priority, mode))
 			{
 				EDT.Logger.Warn($"Failed to put {EL.m_PrefabSystem.GetPrefabName(entity)} ({entity}) in the category {category?.name}.");
 			}
+		}
+
+		/// <summary>A placement setting changed: the assets of that type go back to their game category, then are placed again.</summary>
+		private static void OnSettingsApplied(Game.Settings.Setting setting)
+		{
+			bool changed = false;
+			foreach (KeyValuePair<AssetKind, Dictionary<Entity, PlacedAsset>> pair in s_PlacedAssets)
+			{
+				// Not placed yet (prefabs not edited): the setting is read when they are.
+				if (!s_AppliedPlacements.TryGetValue(pair.Key, out VanillaAssetPlacement applied)) continue;
+
+				VanillaAssetPlacement placement = GetPlacement(pair.Key);
+				if (placement == applied) continue;
+
+				foreach (PlacedAsset placed in pair.Value.Values)
+				{
+					Restore(placed);
+					Apply(placed, placement);
+				}
+
+				s_AppliedPlacements[pair.Key] = placement;
+				changed = true;
+				EDT.Logger.Info($"{pair.Key} placement: {applied} -> {placement}, {pair.Value.Count} assets placed again.");
+			}
+
+			if (changed) RefreshToolbar();
+		}
+
+		/// <summary>
+		/// The toolbar only rebuilds its menus when a prefab is unlocked: its bindings are updated by hand so the change shows at once.
+		/// </summary>
+		private static void RefreshToolbar()
+		{
+			if (EL.m_ToolbarUISystem == null) return;
+
+			Traverse toolbar = Traverse.Create(EL.m_ToolbarUISystem);
+			toolbar.Field("m_ToolbarGroupsBinding").GetValue<RawValueBinding>()?.Update();
+			toolbar.Field("m_AssetMenuCategoriesBinding").GetValue<RawMapBinding<Entity>>()?.UpdateAll();
+			toolbar.Field("m_AssetsBinding").GetValue<RawMapBinding<Entity>>()?.UpdateAll();
 		}
 
 		// NetFencePrefab -> sections (+ sub-sections) -> pieces -> NetPieceLanes -> NetLanePrefab

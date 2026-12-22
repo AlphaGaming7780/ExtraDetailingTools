@@ -6,6 +6,7 @@ import { GrassToolUI } from "./mods/GrassToolUI";
 import { TransformGizmosToolButton, TransformGizmoTool } from "mods/TransformGizmosTool/TransformGizmoTool";
 import { ExtraSnapToolOptions } from "mods/ExtraSnap/ExtraSnap";
 import "mods/ExtraSnap/ObjectToolExtraSnap";
+import "mods/ExtraSnap/NetToolExtraSnap";
 import { TransformExtraPanel } from "mods/TransformExtraPanel/TransformExtraPanel";
 import { RegisterTransformPanel } from "mods/TransformPanel/RegisterTransformPanel";
 import { registerTransformSectionTab } from "./mods/TransformSection/TransformSectionTab";

@@ -16,6 +16,8 @@ import { kTransformGizmoToolId } from "../../BindingConst";
 import { InfoRowSCSS } from "@game-ui/game/components/selected-info-panel/shared-components/info-row/info-row.module.scss";
 import { StepInput } from "../Shared/StepInput";
 import { SectionFoldout, getPersistedExpanded } from "../Shared/SectionFoldout";
+import { BalancedSection, BalancedSectionDivider } from "mods/Shared/BalancedSection";
+import { ObjectSurfaceTarget, kObjectSurfaceTargets } from "mods/Shared/ObjectSurfaceTargets";
 import { useState } from "react";
 import { SectionOrFoldout } from "mods/Shared/SectionOrFoldout";
 
@@ -32,8 +34,6 @@ enum RaycastFilter {
 	Decals = 2,
 	Buildings = 4,
 	MovingObject = 8,
-	Water = 16,
-	Net = 32,
 }
 
 const toolMode$ = bindValue<number>(kGroupName, `${kTransformGizmoToolId}.ToolMode`, 0);
@@ -43,6 +43,14 @@ const upright$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.Uprigh
 const moveSubBuildings$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.MoveSubBuildings`, false);
 const raycastFilter$ = bindValue<number>(kGroupName, `${kTransformGizmoToolId}.RaycastFilter`, 0);
 
+const surfaceTargets$ = bindValue<number>(kGroupName, `${kTransformGizmoToolId}.SurfaceTargets`, 0);
+
+// Same targets as the ObjectTool, without the decals (flat, same result as the surface under them) and with the moving objects.
+const kSurfaceTargets = [
+	...kObjectSurfaceTargets.filter(({ target }) => target !== ObjectSurfaceTarget.Decals),
+	{ target: ObjectSurfaceTarget.MovingObjects, key: "MovingObjects", icon: "Media/Game/Icons/Traffic.svg", tooltip: "Snap to vehicles and other moving objects." },
+];
+
 const haSubBuildings$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.HasSubBuildings`, false);
 const isCopyable$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.IsCopyable`, false);
 
@@ -51,6 +59,17 @@ const posOffset$ = bindValue<Float3>(kGroupName, `${kTransformGizmoToolId}.PosOf
 const rotOffset$ = bindValue<Float3>(kGroupName, `${kTransformGizmoToolId}.RotOffset`, {x: 45, y: 45, z: 45});
 const posOffsetLinked$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.PosOffsetLinked`, true);
 const rotOffsetLinked$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.RotOffsetLinked`, true);
+
+// Mirrors Snapping.ObjectSideSnapMode (C#), same as in ExtraSnap/ObjectToolExtraSnap.tsx.
+enum ObjectSideSnapMode {
+	FreeMove = 0,
+	SnapToCenter = 1,
+	SnapToCorner = 2,
+}
+
+const objectSideSnapEnabled$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.ObjectSideSnapEnabled`, false);
+const objectSideSnapMode$ = bindValue<number>(kGroupName, `${kTransformGizmoToolId}.ObjectSideSnapMode`, ObjectSideSnapMode.FreeMove);
+const objectSideFollowHeight$ = bindValue<boolean>(kGroupName, `${kTransformGizmoToolId}.ObjectSideFollowHeight`, false);
 
 // Mirrors TransformGizmoTool.PivotAggregation (C#). Custom isn't exposed in the UI yet.
 enum PivotAggregation {
@@ -84,11 +103,15 @@ export const TransformGizmoTool: ModuleRegistryExtend = (Component: any) => {
 		const currentMode : number = useValue(toolMode$);
 		const upright : boolean = useValue(upright$);
 		const raycastFilter : number = useValue(raycastFilter$);
+		const surfaceTargets : number = useValue(surfaceTargets$);
 		const gridEnabled : boolean = useValue(gridEnabled$);
 		const posOffset : Float3 = useValue(posOffset$);
 		const rotOffset : Float3 = useValue(rotOffset$);
 		const posOffsetLinked : boolean = useValue(posOffsetLinked$);
 		const rotOffsetLinked : boolean = useValue(rotOffsetLinked$);
+		const objectSideSnapEnabled : boolean = useValue(objectSideSnapEnabled$);
+		const objectSideSnapMode : number = useValue(objectSideSnapMode$);
+		const objectSideFollowHeight : boolean = useValue(objectSideFollowHeight$);
 		const pivotAggregation : number = useValue(pivotAggregation$);
 		const pivotSource : number = useValue(pivotSource$);
 		const selectionCount : number = useValue(selectionCount$);
@@ -104,6 +127,8 @@ export const TransformGizmoTool: ModuleRegistryExtend = (Component: any) => {
 			current = (current & flag) !== 0 ? current & ~flag : current | flag;
 			trigger(kGroupName, `${kTransformGizmoToolId}.RaycastFilter`, current);
 		};
+
+		const toggleSurfaceTarget = (target: ObjectSurfaceTarget) => trigger(kGroupName, `${kTransformGizmoToolId}.SurfaceTargets`, surfaceTargets ^ target);
 
 		const setMode = (mode : number) =>
 		{
@@ -134,6 +159,10 @@ export const TransformGizmoTool: ModuleRegistryExtend = (Component: any) => {
 		{
 			trigger(kGroupName, `${kTransformGizmoToolId}.Upright`, enabled);
 		}
+
+		const SetObjectSideSnapEnabled = (enabled : boolean) => trigger(kGroupName, `${kTransformGizmoToolId}.ObjectSideSnapEnabled`, enabled);
+		const SetObjectSideSnapMode = (mode : ObjectSideSnapMode) => trigger(kGroupName, `${kTransformGizmoToolId}.ObjectSideSnapMode`, mode);
+		const SetObjectSideFollowHeight = (enabled : boolean) => trigger(kGroupName, `${kTransformGizmoToolId}.ObjectSideFollowHeight`, enabled);
 
 		const SetGridEnabled = (enabled : boolean) =>
 		{
@@ -366,52 +395,51 @@ export const TransformGizmoTool: ModuleRegistryExtend = (Component: any) => {
 				</Section>
 			}
 
-			{ currentMode === Mode.Default &&
-				<Section
-					title={translate("Tool.TransformGizmoTool.RaycastFilter", "Raycast Filter")}
-				>
-					<ToolButton
-						focusKey={FOCUS_DISABLED$}
-						tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.StaticObject.Tooltip", "Static Objects")}
-						src="Media/Game/Icons/Props.svg"
-						selected={!hasFlag(RaycastFilter.StaticObject)}
-						onSelect={() => toggleFlag(RaycastFilter.StaticObject)}
-					/>
+			{/* Selection only (click, Shift / Alt+Click), in every mode. */}
+			<Section
+				title={translate("Tool.TransformGizmoTool.RaycastFilter", "Raycast Filter")}
+			>
+				<ToolButton
+					focusKey={FOCUS_DISABLED$}
+					tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.StaticObject.Tooltip", "Static Objects")}
+					src="Media/Game/Icons/Props.svg"
+					selected={!hasFlag(RaycastFilter.StaticObject)}
+					onSelect={() => toggleFlag(RaycastFilter.StaticObject)}
+				/>
 
-					<ToolButton
-						focusKey={FOCUS_DISABLED$}
-						tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.Decals.Tooltip", "Decals")}
-						src="Media/Game/Icons/PropsDecals.svg"
-						selected={!hasFlag(RaycastFilter.StaticObject) && !hasFlag(RaycastFilter.Decals)}
-						disabled={hasFlag(RaycastFilter.StaticObject)}
-						onSelect={() => toggleFlag(RaycastFilter.Decals)}
-					/>
+				<ToolButton
+					focusKey={FOCUS_DISABLED$}
+					tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.Decals.Tooltip", "Decals")}
+					src="Media/Game/Icons/PropsDecals.svg"
+					selected={!hasFlag(RaycastFilter.StaticObject) && !hasFlag(RaycastFilter.Decals)}
+					disabled={hasFlag(RaycastFilter.StaticObject)}
+					onSelect={() => toggleFlag(RaycastFilter.Decals)}
+				/>
 
-					{/* <ToolButton
-						focusKey={FOCUS_DISABLED$}
-						tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.Buildings.Tooltip", "Buildings")}
-						src="Media/Editor/Thumbnails/Fallback_BuildingPrefab.svg"
-						selected={hasFlag(RaycastFilter.StaticObject) && hasFlag(RaycastFilter.Buildings)}
-						disabled={!hasFlag(RaycastFilter.StaticObject)}
-						onSelect={() => toggleFlag(RaycastFilter.Buildings)}
-					/> */}
+				{/* <ToolButton
+					focusKey={FOCUS_DISABLED$}
+					tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.Buildings.Tooltip", "Buildings")}
+					src="Media/Editor/Thumbnails/Fallback_BuildingPrefab.svg"
+					selected={hasFlag(RaycastFilter.StaticObject) && hasFlag(RaycastFilter.Buildings)}
+					disabled={!hasFlag(RaycastFilter.StaticObject)}
+					onSelect={() => toggleFlag(RaycastFilter.Buildings)}
+				/> */}
 
-					<ToolButton
-						focusKey={FOCUS_DISABLED$}
-						tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.MovingObject.Tooltip", "Moving Objects")}
-						src="Media/Game/Icons/Traffic.svg"
-						selected={!hasFlag(RaycastFilter.MovingObject)}
-						onSelect={() => toggleFlag(RaycastFilter.MovingObject)}
-					/>
-				</Section>
-			}
+				<ToolButton
+					focusKey={FOCUS_DISABLED$}
+					tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.MovingObject.Tooltip", "Moving Objects")}
+					src="Media/Game/Icons/Traffic.svg"
+					selected={!hasFlag(RaycastFilter.MovingObject)}
+					onSelect={() => toggleFlag(RaycastFilter.MovingObject)}
+				/>
+			</Section>
 
 			{ currentMode === Mode.Move &&
 				<>
 					<SectionOrFoldout	
 						title={translate("Tool.TransformGizmoTool.SphereHandle", "Sphere Handle")}
 					>
-						<Section
+						<BalancedSection
 							title={translate("Toolbar.SNAPPING_TITLE", "Snapping")}
 						>
 							<ToolButton
@@ -421,61 +449,22 @@ export const TransformGizmoTool: ModuleRegistryExtend = (Component: any) => {
 								selected={upright}
 								onSelect={() => SetUpright(!upright)}
 							/>
-						</Section>
+						</BalancedSection>
 
-						<Section
-							title={translate("Tool.TransformGizmoTool.RaycastFilter", "Raycast Filter")}
+						<BalancedSection
+							title={translate("ExtraSnap.ObjectSurfaceTargets.Title", "Object Surface Targets")}
 						>
-							<ToolButton
-								focusKey={FOCUS_DISABLED$}
-								tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.StaticObject.Tooltip", "Static Objects")}
-								src="Media/Game/Icons/Props.svg"
-								selected={!hasFlag(RaycastFilter.StaticObject)}
-								onSelect={() => toggleFlag(RaycastFilter.StaticObject)}
-							/>
-
-							{/* <ToolButton
-								focusKey={FOCUS_DISABLED$}
-								tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.Decals.Tooltip", "Decals")}
-								src="Media/Game/Icons/PropsDecals.svg"
-								selected={!hasFlag(RaycastFilter.StaticObject) && !hasFlag(RaycastFilter.Decals)}
-								disabled={hasFlag(RaycastFilter.StaticObject)}
-								onSelect={() => toggleFlag(RaycastFilter.Decals)}
-							/> */}
-
-							{/* <ToolButton
-								focusKey={FOCUS_DISABLED$}
-								tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.Buildings.Tooltip", "Buildings")}
-								src="Media/Editor/Thumbnails/Fallback_BuildingPrefab.svg"
-								selected={hasFlag(RaycastFilter.StaticObject) && hasFlag(RaycastFilter.Buildings)}
-								disabled={!hasFlag(RaycastFilter.StaticObject)}
-								onSelect={() => toggleFlag(RaycastFilter.Buildings)}
-							/> */}
-
-							<ToolButton
-								focusKey={FOCUS_DISABLED$}
-								tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.MovingObject.Tooltip", "Moving Objects")}
-								src="Media/Game/Icons/Traffic.svg"
-								selected={!hasFlag(RaycastFilter.MovingObject)}
-								onSelect={() => toggleFlag(RaycastFilter.MovingObject)}
-							/>
-
-							<ToolButton
-								focusKey={FOCUS_DISABLED$}
-								tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.Net.Tooltip", "Networks")}
-								src="Media/Game/Icons/Roads.svg"
-								selected={!hasFlag(RaycastFilter.Net)}
-								onSelect={() => toggleFlag(RaycastFilter.Net)}
-							/>
-
-							<ToolButton
-								focusKey={FOCUS_DISABLED$}
-								tooltip={translate("Tool.TransformGizmoTool.RaycastFilter.Water.Tooltip", "Water")}
-								src="Media/Game/Icons/Water.svg"
-								selected={!hasFlag(RaycastFilter.Water)}
-								onSelect={() => toggleFlag(RaycastFilter.Water)}
-							/>
-						</Section>
+							{kSurfaceTargets.map(({ target, key, icon, tooltip }) =>
+								<ToolButton
+									key={key}
+									focusKey={FOCUS_DISABLED$}
+									tooltip={translate(`ExtraSnap.ObjectSurfaceTargets.${key}.Tooltip`, tooltip)}
+									src={icon}
+									selected={(surfaceTargets & target) !== 0}
+									onSelect={() => toggleSurfaceTarget(target)}
+								/>
+							)}
+						</BalancedSection>
 					</SectionOrFoldout>
 				</>
 
@@ -556,6 +545,57 @@ export const TransformGizmoTool: ModuleRegistryExtend = (Component: any) => {
 							: translate("Tool.TransformGizmoTool.Grid.WorldInfo", "Global axis: X/Z snap to the world grid, Y is relative.")}
 					</div>
 				</div>
+			</SectionFoldout>
+
+			{/* Same keys and icons as the ObjectTool ExtraSnap. Move only, the object turns to the snapped side. */}
+			<SectionFoldout
+				title={translate("ExtraSnap.ObjectSideSnapMode.Title", "Object Side Snap Mode")}
+				persistKey="TransformGizmoTool.ObjectSide"
+				headerRight={
+					<Tooltip tooltip={translate("ExtraSnap.ObjectSide.Tooltip", "Snap and align the object flush against the side of the nearest object.")} className={InfoRowSCSS.right}>
+						<ToolButton
+							selected={objectSideSnapEnabled}
+							onSelect={() => SetObjectSideSnapEnabled(!objectSideSnapEnabled)}
+							src="Media/Tools/Snap Options/ObjectSide.svg"
+						/>
+					</Tooltip>
+				}
+			>
+				<BalancedSection title={translate("ExtraSnap.ObjectSideSnapMode.Title", "Object Side Snap Mode")}>
+					<ToolButton
+						focusKey={FOCUS_DISABLED$}
+						tooltip={translate("ExtraSnap.ObjectSide.FreeMove.Tooltip", "Allow free movement of the object without snapping.")}
+						src="coui://extradetailingtools/Icons/ExtraSnap/FreeMove.svg"
+						selected={objectSideSnapMode === ObjectSideSnapMode.FreeMove}
+						disabled={!objectSideSnapEnabled}
+						onSelect={() => SetObjectSideSnapMode(ObjectSideSnapMode.FreeMove)}
+					/>
+					<ToolButton
+						focusKey={FOCUS_DISABLED$}
+						tooltip={translate("ExtraSnap.ObjectSide.SnapToCenter.Tooltip", "Snap and align the object to the center of the nearest side of the nearest object.")}
+						src="coui://extradetailingtools/Icons/ExtraSnap/SnapToCenter.svg"
+						selected={objectSideSnapMode === ObjectSideSnapMode.SnapToCenter}
+						disabled={!objectSideSnapEnabled}
+						onSelect={() => SetObjectSideSnapMode(ObjectSideSnapMode.SnapToCenter)}
+					/>
+					<ToolButton
+						focusKey={FOCUS_DISABLED$}
+						tooltip={translate("ExtraSnap.ObjectSide.SnapToCorner.Tooltip", "Snap and align the object flush against the corner of the nearest object.")}
+						src="coui://extradetailingtools/Icons/ExtraSnap/SnapToCorner.svg"
+						selected={objectSideSnapMode === ObjectSideSnapMode.SnapToCorner}
+						disabled={!objectSideSnapEnabled}
+						onSelect={() => SetObjectSideSnapMode(ObjectSideSnapMode.SnapToCorner)}
+					/>
+					<BalancedSectionDivider />
+					<ToolButton
+						focusKey={FOCUS_DISABLED$}
+						tooltip={translate("ExtraSnap.ObjectSide.FollowHeight.Tooltip", "Keep the object at the height of the object it snaps to, instead of putting it on the ground.")}
+						src="coui://extradetailingtools/Icons/ExtraSnap/FollowHeight.svg"
+						selected={objectSideFollowHeight}
+						disabled={!objectSideSnapEnabled}
+						onSelect={() => SetObjectSideFollowHeight(!objectSideFollowHeight)}
+					/>
+				</BalancedSection>
 			</SectionFoldout>
 
 			</>

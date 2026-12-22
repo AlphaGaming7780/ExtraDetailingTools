@@ -15,6 +15,7 @@ namespace ExtraDetailingTools.Snapping
     public struct SnapContext
     {
         [ReadOnly] public ComponentLookup<Owner> m_OwnerData;
+        [ReadOnly] public ComponentLookup<Hidden> m_HiddenData;
         [ReadOnly] public ComponentLookup<Transform> m_TransformData;
         [ReadOnly] public ComponentLookup<PrefabRef> m_PrefabRefData;
         [ReadOnly] public ComponentLookup<ObjectGeometryData> m_ObjectGeometryData;
@@ -46,6 +47,7 @@ namespace ExtraDetailingTools.Snapping
             SnapContext context = new SnapContext
             {
                 m_OwnerData = system.GetComponentLookup<Owner>(true),
+                m_HiddenData = system.GetComponentLookup<Hidden>(true),
                 m_TransformData = system.GetComponentLookup<Transform>(true),
                 m_PrefabRefData = system.GetComponentLookup<PrefabRef>(true),
                 m_ObjectGeometryData = system.GetComponentLookup<ObjectGeometryData>(true),

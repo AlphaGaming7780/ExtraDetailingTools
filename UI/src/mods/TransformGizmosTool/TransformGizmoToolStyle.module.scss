@@ -27,5 +27,8 @@
 
 .gridRow {
     width: 100%;
+    // Same paddings as the classic Sections, the foldout box has none on the left.
+    padding: 4rem 12rem;
+    box-sizing: border-box;
     align-items: center;
 }

@@ -132,6 +132,7 @@ namespace ExtraDetailingTools.Snapping
                 m_BestEntity = Entity.Null,
                 m_BestOverlap = float.MaxValue,
                 m_OwnerData = context.m_OwnerData,
+                m_HiddenData = context.m_HiddenData,
                 m_TransformData = context.m_TransformData,
                 m_PrefabRefData = context.m_PrefabRefData,
                 m_ObjectGeometryData = context.m_ObjectGeometryData,
@@ -152,6 +153,7 @@ namespace ExtraDetailingTools.Snapping
             public float m_BestOverlap;
 
             [ReadOnly] public ComponentLookup<Owner> m_OwnerData;
+            [ReadOnly] public ComponentLookup<Hidden> m_HiddenData;
             [ReadOnly] public ComponentLookup<Transform> m_TransformData;
             [ReadOnly] public ComponentLookup<PrefabRef> m_PrefabRefData;
             [ReadOnly] public ComponentLookup<ObjectGeometryData> m_ObjectGeometryData;
@@ -174,6 +176,11 @@ namespace ExtraDetailingTools.Snapping
                     return;
                 }
                 if (!MathUtils.Intersect(bounds.m_Bounds.xz, m_Bounds.xz))
+                {
+                    return;
+                }
+                // Hidden objects (like the ones the TransformTool is moving) are skipped, as by the game raycast.
+                if (m_HiddenData.HasComponent(item))
                 {
                     return;
                 }

@@ -51,15 +51,18 @@ namespace ExtraDetailingTools.ExtraSnap
 
         protected abstract void OnInitializeRaycast();
 
+        // Name of the tool method that snaps the control points (NetToolSystem: SnapControlPoints).
+        protected virtual string SnapMethodName => "SnapControlPoint";
+
         internal protected void Patch(Type toolType)
         {
             if (toolType == null)
                 throw new ArgumentNullException(nameof(toolType));
 
-            var snapMethod = toolType.GetMethod("SnapControlPoint",
+            var snapMethod = toolType.GetMethod(SnapMethodName,
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (snapMethod == null)
-                throw new MissingMethodException(toolType.Name, "SnapControlPoint");
+                throw new MissingMethodException(toolType.Name, SnapMethodName);
 
             var raycastMethod = toolType.GetMethod("InitializeRaycast",
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);

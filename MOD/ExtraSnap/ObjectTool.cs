@@ -41,33 +41,6 @@ namespace ExtraDetailingTools.ExtraSnap
             ALL             = uint.MaxValue,
         }
 
-        // What the Object Surface raycast can hit. Filtered in the raycast, not after the hit.
-        [Flags]
-        public enum ObjectSurfaceTarget : uint
-        {
-            None,
-            Objects         = 1 << 0,   // Props and buildings meshes.
-            Decals          = 1 << 1,
-            // 1 << 2: unused (was the building lots).
-            Roads           = 1 << 3,   // Top of the roads.
-            RoadWalls       = 1 << 4,   // Side walls of the raised roads (custom test, the raycast doesn't hit them).
-            Pathways        = 1 << 5,
-            Tracks          = 1 << 6,   // Train, tram and subway tracks.
-            NetFences       = 1 << 7,   // Fences and hedges.
-            Water           = 1 << 8,
-            Default         = Objects | Roads | RoadWalls | NetFences,
-        }
-
-        // Net layers of the targets that are a net top.
-        public static Game.Net.Layer GetTargetNetLayers(ObjectSurfaceTarget targets)
-        {
-            Game.Net.Layer layers = Game.Net.Layer.None;
-            if ((targets & ObjectSurfaceTarget.Roads) != 0) layers |= Game.Net.Layer.Road | Game.Net.Layer.PublicTransportRoad;
-            if ((targets & ObjectSurfaceTarget.Pathways) != 0) layers |= Game.Net.Layer.Pathway;
-            if ((targets & ObjectSurfaceTarget.Tracks) != 0) layers |= Game.Net.Layer.TrainTrack | Game.Net.Layer.TramTrack | Game.Net.Layer.SubwayTrack;
-            return layers;
-        }
-
         readonly Traverse traverse;
         readonly WaterSystem m_WaterSystem;
         readonly TerrainSystem m_TerrainSystem;
@@ -173,44 +146,18 @@ namespace ExtraDetailingTools.ExtraSnap
                 // Object Surface is only available for non buildings (GetAvailableSnapMask).
                 if ((snap & ObjectToolExtraSnap.ObjectSurface) != ObjectToolExtraSnap.None && !m_PrefabSystem.HasComponent<BuildingData>(prefab))
                 {
-                    if ((targets & ObjectSurfaceTarget.Objects) != 0)
-                    {
-                        m_ToolRaycastSystem.typeMask |= TypeMask.StaticObjects;
-                        if (IsEditor)
-                        {
-                            m_ToolRaycastSystem.raycastFlags |= RaycastFlags.Placeholders;
-                        }
-                    }
-                    // Decals are hits of the static objects raycast.
-                    if ((targets & ObjectSurfaceTarget.Decals) != 0)
-                    {
-                        m_ToolRaycastSystem.typeMask |= TypeMask.StaticObjects;
-                        m_ToolRaycastSystem.raycastFlags |= RaycastFlags.Decals;
-                    }
-
                     if (m_Tool.underground)
                     {
                         m_ToolRaycastSystem.collisionMask = CollisionMask.Underground;
                         m_ToolRaycastSystem.raycastFlags |= RaycastFlags.PartialSurface;
+                        targets &= ObjectSurfaceTarget.Objects | ObjectSurfaceTarget.Decals;
                     }
                     else
                     {
                         m_ToolRaycastSystem.raycastFlags |= RaycastFlags.Outside;
                         m_ToolRaycastSystem.collisionMask = CollisionMask.OnGround | CollisionMask.Overground;
-
-                        // NetFence sides / tops (vertical plane hit since 1.6.5): SnapNetFence. Other nets: SnapNetSurface.
-                        Game.Net.Layer netLayers = GetTargetNetLayers(targets);
-                        if ((targets & ObjectSurfaceTarget.NetFences) != 0) netLayers |= Game.Net.Layer.NetFence;
-                        if (netLayers != Game.Net.Layer.None)
-                        {
-                            m_ToolRaycastSystem.typeMask |= TypeMask.Net;
-                            m_ToolRaycastSystem.netLayerMask |= netLayers;
-                        }
-                        if ((targets & ObjectSurfaceTarget.Water) != 0)
-                        {
-                            m_ToolRaycastSystem.typeMask |= TypeMask.Water;
-                        }
                     }
+                    SnapSurfaceTargets.AddToRaycast(m_ToolRaycastSystem, targets, IsEditor);
                 }
 
                 if ((snap & ObjectToolExtraSnap.ObjectSide) != ObjectToolExtraSnap.None)
@@ -240,7 +187,6 @@ namespace ExtraDetailingTools.ExtraSnap
                 m_ObjectSideSnapMode = m_ObjectSideSnapMode,
                 m_ObjectSideFollowHeight = m_ObjectSideFollowHeight,
                 m_ObjectSurfaceTargets = m_ObjectSurfaceTargets,
-                m_NetLayers = GetTargetNetLayers(m_ObjectSurfaceTargets),
                 m_Mode = m_Tool.actualMode,
                 m_Prefab = m_PrefabSystem.GetEntity(traverse.Field("m_Prefab").GetValue<PrefabBase>()),
                 m_Selected = selected,
@@ -285,8 +231,6 @@ namespace ExtraDetailingTools.ExtraSnap
 
             [ReadOnly] public ObjectSurfaceTarget m_ObjectSurfaceTargets;
 
-            [ReadOnly] public Game.Net.Layer m_NetLayers;
-
             [ReadOnly] public Mode m_Mode;
 
             [ReadOnly] public Entity m_Prefab;
@@ -321,30 +265,7 @@ namespace ExtraDetailingTools.ExtraSnap
                 float waterHeight = 0f;
                 if (objectSurface)
                 {
-                    // The Object Side raycast also hits the objects: keep them only when they are a target.
-                    if ((m_ObjectSurfaceTargets & (ObjectSurfaceTarget.Objects | ObjectSurfaceTarget.Decals)) != 0)
-                    {
-                        SnapObjectSurface.SnapSurface(ref m_Context, controlPoint, ref bestSnapPosition);
-                    }
-                    // Objects owned by a net (pillars...): the raycast gives the net as hit entity.
-                    if ((m_ObjectSurfaceTargets & ObjectSurfaceTarget.Objects) != 0)
-                    {
-                        SnapNetSurface.SnapObject(ref m_Context, controlPoint, ref bestSnapPosition);
-                    }
-                    if ((m_ObjectSurfaceTargets & ObjectSurfaceTarget.NetFences) != 0)
-                    {
-                        SnapNetFence.Snap(ref m_Context, controlPoint, m_ViewOrigin, ref bestSnapPosition);
-                    }
-                    if (m_NetLayers != Game.Net.Layer.None)
-                    {
-                        SnapNetSurface.SnapTop(ref m_Context, controlPoint, m_NetLayers, ref bestSnapPosition);
-                    }
-                    // Walls, and the roads of trenches hidden under the terrain height map.
-                    bool walls = (m_ObjectSurfaceTargets & ObjectSurfaceTarget.RoadWalls) != 0;
-                    if (walls || m_NetLayers != Game.Net.Layer.None)
-                    {
-                        SnapNetSurface.SnapWall(ref m_Context, m_NetSearchTree, m_ViewOrigin, controlPoint, walls, m_NetLayers, ref bestSnapPosition);
-                    }
+                    SnapSurfaceTargets.Snap(ref m_Context, m_NetSearchTree, m_ObjectSurfaceTargets, m_ViewOrigin, controlPoint, ref bestSnapPosition);
                 }
 
                 // The side snap is the last one: if it won, bestSnapPosition is at the target height until CalculateHeight.

@@ -34,6 +34,7 @@ namespace ExtraDetailingTools.Systems.UI
         private GetterValueBinding<bool> m_MoveSubBuildingsValueGetter;
         private GetterValueBinding<bool> m_UprightValueGetter;
         private GetterValueBinding<int> m_RaycastFilterValueGetter;
+        private GetterValueBinding<int> m_SurfaceTargetsValueGetter;
         private GetterValueBinding<bool> m_AnarchyAvailableValueGetter;
         private GetterValueBinding<bool> m_AddPreventOverrideValueGetter;
         private GetterValueBinding<bool> m_AddTransformLockValueGetter;
@@ -49,6 +50,11 @@ namespace ExtraDetailingTools.Systems.UI
         private GetterValueBinding<float3> m_RotOffsetValueGetter;
         private GetterValueBinding<bool> m_PosOffsetLinkedValueGetter;
         private GetterValueBinding<bool> m_RotOffsetLinkedValueGetter;
+
+        // Object Side Snap bindings
+        private GetterValueBinding<bool> m_ObjectSideSnapEnabledValueGetter;
+        private GetterValueBinding<int> m_ObjectSideSnapModeValueGetter;
+        private GetterValueBinding<bool> m_ObjectSideFollowHeightValueGetter;
 
         protected override void OnCreate()
         {
@@ -80,6 +86,8 @@ namespace ExtraDetailingTools.Systems.UI
 
             AddBinding(m_RaycastFilterValueGetter = new GetterValueBinding<int>("EDT", $"{m_TransformGizmoTool.toolID}.RaycastFilter", () => (int)m_TransformGizmoTool.raycastFilter));
             AddBinding(new TriggerBinding<int>("EDT", $"{m_TransformGizmoTool.toolID}.RaycastFilter", SetRaycastFilter));
+            AddBinding(m_SurfaceTargetsValueGetter = new GetterValueBinding<int>("EDT", $"{m_TransformGizmoTool.toolID}.SurfaceTargets", () => (int)m_TransformGizmoTool.m_SurfaceTargets));
+            AddBinding(new TriggerBinding<int>("EDT", $"{m_TransformGizmoTool.toolID}.SurfaceTargets", SetSurfaceTargets));
 
             AddBinding(new TriggerBinding("EDT", $"{m_TransformGizmoTool.toolID}.SnapOnGround", SnapOnGround));
             AddBinding(new TriggerBinding("EDT", $"{m_TransformGizmoTool.toolID}.Duplicate", Duplicate));
@@ -103,6 +111,13 @@ namespace ExtraDetailingTools.Systems.UI
             AddBinding(new TriggerBinding<bool>("EDT", $"{m_TransformGizmoTool.toolID}.PosOffsetLinked", SetPosOffsetLinked));
             AddBinding(new TriggerBinding<bool>("EDT", $"{m_TransformGizmoTool.toolID}.RotOffsetLinked", SetRotOffsetLinked));
             AddBinding(new TriggerBinding("EDT", $"{m_TransformGizmoTool.toolID}.PosOffsetFromObject", SetPosOffsetFromObject));
+
+            AddBinding(m_ObjectSideSnapEnabledValueGetter = new GetterValueBinding<bool>("EDT", $"{m_TransformGizmoTool.toolID}.ObjectSideSnapEnabled", () => m_TransformGizmoTool.m_ObjectSideSnapEnabled));
+            AddBinding(new TriggerBinding<bool>("EDT", $"{m_TransformGizmoTool.toolID}.ObjectSideSnapEnabled", SetObjectSideSnapEnabled));
+            AddBinding(m_ObjectSideSnapModeValueGetter = new GetterValueBinding<int>("EDT", $"{m_TransformGizmoTool.toolID}.ObjectSideSnapMode", () => (int)m_TransformGizmoTool.m_ObjectSideSnapMode));
+            AddBinding(new TriggerBinding<int>("EDT", $"{m_TransformGizmoTool.toolID}.ObjectSideSnapMode", SetObjectSideSnapMode));
+            AddBinding(m_ObjectSideFollowHeightValueGetter = new GetterValueBinding<bool>("EDT", $"{m_TransformGizmoTool.toolID}.ObjectSideFollowHeight", () => m_TransformGizmoTool.m_ObjectSideFollowHeight));
+            AddBinding(new TriggerBinding<bool>("EDT", $"{m_TransformGizmoTool.toolID}.ObjectSideFollowHeight", SetObjectSideFollowHeight));
 
             AddBinding(m_PivotAggregationValueGetter = new GetterValueBinding<int>("EDT", $"{m_TransformGizmoTool.toolID}.PivotAggregation", () => (int)m_TransformGizmoTool.pivotAggregation));
             AddBinding(new TriggerBinding<int>("EDT", $"{m_TransformGizmoTool.toolID}.PivotAggregation", SetPivotAggregation));
@@ -206,6 +221,12 @@ namespace ExtraDetailingTools.Systems.UI
             m_RaycastFilterValueGetter.Update();
         }
 
+        public void SetSurfaceTargets(int value)
+        {
+            m_TransformGizmoTool.m_SurfaceTargets = (Snapping.ObjectSurfaceTarget)value;
+            m_SurfaceTargetsValueGetter.Update();
+        }
+
         public void SnapOnGround()
         {
             m_TransformGizmoTool.SnapOnGround();
@@ -266,6 +287,24 @@ namespace ExtraDetailingTools.Systems.UI
             float3 step = math.select(m_TransformGizmoTool.m_PosOffset, math.round(size * 1000f) / 1000f, size > 0.001f);
             SetPosOffset(step);
             if (step.x != step.y || step.y != step.z) SetPosOffsetLinked(false);
+        }
+
+        public void SetObjectSideSnapEnabled(bool enabled)
+        {
+            m_TransformGizmoTool.m_ObjectSideSnapEnabled = enabled;
+            m_ObjectSideSnapEnabledValueGetter.Update();
+        }
+
+        public void SetObjectSideSnapMode(int value)
+        {
+            m_TransformGizmoTool.m_ObjectSideSnapMode = (Snapping.ObjectSideSnapMode)value;
+            m_ObjectSideSnapModeValueGetter.Update();
+        }
+
+        public void SetObjectSideFollowHeight(bool enabled)
+        {
+            m_TransformGizmoTool.m_ObjectSideFollowHeight = enabled;
+            m_ObjectSideFollowHeightValueGetter.Update();
         }
 
         public void SetPivotAggregation(int value)

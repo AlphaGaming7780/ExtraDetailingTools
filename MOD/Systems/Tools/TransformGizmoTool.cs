@@ -994,6 +994,7 @@ namespace ExtraDetailingTools.Systems.Tools
             Dragging
         }
 
+        // Objects that can't be selected. The surfaces of the sphere handle have their own targets (m_SurfaceTargets).
         [Flags]
         public enum RaycastFilter : uint
         {
@@ -1002,8 +1003,6 @@ namespace ExtraDetailingTools.Systems.Tools
             Decals = 2,
             Buildings = 4,
             MovingObject = 8,
-            Water = 16,
-            Net = 32,
             All = uint.MaxValue,
         }
 
@@ -1013,6 +1012,7 @@ namespace ExtraDetailingTools.Systems.Tools
         private TerrainSystem m_TerrainSystem;
         private WaterSystem m_WaterSystem;
         private Game.Objects.SearchSystem m_ObjectSearchSystem;
+        private Game.Net.SearchSystem m_NetSearchSystem;
         private GizmosRaycastSystem m_GimzosRaycastSystem;
         private Colossal.GizmosSystem m_GizmosSystem;
         private ToolOutputBarrier m_ToolOutputBarrier;
@@ -1068,6 +1068,8 @@ namespace ExtraDetailingTools.Systems.Tools
 
         // Follow Surface: keep the object upright instead of tilting it to the surface.
         internal bool m_Upright = false;
+        // Follow Surface: what the sphere handle snaps on, the terrain always is.
+        internal ObjectSurfaceTarget m_SurfaceTargets = ObjectSurfaceTarget.TransformToolDefault;
 
         // Grid
         internal bool m_GridEnabled = false;
@@ -1076,6 +1078,11 @@ namespace ExtraDetailingTools.Systems.Tools
         // UI only: editing one axis step sets the three.
         internal bool m_PosOffsetLinked = true;
         internal bool m_RotOffsetLinked = true;
+
+        // Object Side Snap (Move): see TransformToolSnapJob.TrySnapObjectSide.
+        internal bool m_ObjectSideSnapEnabled = false;
+        internal Snapping.ObjectSideSnapMode m_ObjectSideSnapMode = Snapping.ObjectSideSnapMode.FreeMove;
+        internal bool m_ObjectSideFollowHeight = false;
 
         // Bindings
         private ProxyAction m_UndoAction;
@@ -1147,21 +1154,10 @@ namespace ExtraDetailingTools.Systems.Tools
             base.OnCreate();
             Enabled = false;
 
-            if(AnarchyBridge.Initialize(true))
-            {
-                if(AnarchyBridge.TryAddToolSystem(this))
-                    EDT.Logger.Info($"Registered {toolID} to Anarchy.");
-                else
-                    EDT.Logger.Warn($"Anarchy available but failed to register {toolID} to Anarchy.");
-            }
-            else
-            {
-                EDT.Logger.Warn($"Anarchy not available. {toolID} will not be registered to Anarchy and may not work properly.");
-            }
-
             m_TerrainSystem = World.GetOrCreateSystemManaged<TerrainSystem>();
             m_WaterSystem = World.GetOrCreateSystemManaged<WaterSystem>();
             m_ObjectSearchSystem = World.GetOrCreateSystemManaged<Game.Objects.SearchSystem>();
+            m_NetSearchSystem = World.GetOrCreateSystemManaged<Game.Net.SearchSystem>();
             m_ToolOutputBarrier = World.GetOrCreateSystemManaged<ToolOutputBarrier>();
             m_AudioManager = World.GetOrCreateSystemManaged<AudioManager>();
             m_GimzosRaycastSystem = World.GetOrCreateSystemManaged<GizmosRaycastSystem>();
@@ -1200,7 +1196,6 @@ namespace ExtraDetailingTools.Systems.Tools
         {
             base.OnStartRunning();
 
-#if DEBUG
             if (!AnarchyBridge.IsAvailable)
             {
                 if (AnarchyBridge.Initialize(true))
@@ -1215,15 +1210,7 @@ namespace ExtraDetailingTools.Systems.Tools
                     EDT.Logger.Warn($"Anarchy not available. {toolID} will not be registered to Anarchy and may not work properly.");
                 }
             }
-#endif
 
-            m_UndoAction.shouldBeEnabled = true;
-            m_RedoAction.shouldBeEnabled = true;
-            m_MoveAction.shouldBeEnabled = true;
-            m_RotateAction.shouldBeEnabled = true;
-            m_DuplicateAction.shouldBeEnabled = true;
-            m_AddToSelectionAction.shouldBeEnabled = true;
-            m_SetPrimaryAction.shouldBeEnabled = true;
             SetSelectedEntity(m_ToolSystem.selected);
             m_WasAnEntitySelected = m_SelectedEntity != Entity.Null;
             m_ToolSystem.selected = Entity.Null;
@@ -1234,13 +1221,6 @@ namespace ExtraDetailingTools.Systems.Tools
         protected override void OnStopRunning()
         {
             base.OnStopRunning();
-            m_UndoAction.shouldBeEnabled = false;
-            m_RedoAction.shouldBeEnabled = false;
-            m_MoveAction.shouldBeEnabled = false;
-            m_RotateAction.shouldBeEnabled = false;
-            m_DuplicateAction.shouldBeEnabled = false;
-            m_AddToSelectionAction.shouldBeEnabled = false;
-            m_SetPrimaryAction.shouldBeEnabled = false;
             var es = m_HandleQuery.ToEntityArray(Allocator.Temp);
             foreach (Entity e in es)
             {
@@ -1326,45 +1306,36 @@ namespace ExtraDetailingTools.Systems.Tools
 
                     if (!m_RaycastFilter.HasFlag(RaycastFilter.MovingObject))
                         m_ToolRaycastSystem.typeMask |= TypeMask.MovingObjects;
-                }
-
-                // Surfaces the sphere handle (FollowSurface) can be dragged on.
-                {
-                    if (m_Underground)
-                    {
-                        m_ToolRaycastSystem.collisionMask = CollisionMask.Underground;
-                    }
-                    else
-                    {
-                        m_ToolRaycastSystem.collisionMask = CollisionMask.OnGround | CollisionMask.Overground;
-                        m_ToolRaycastSystem.typeMask |= TypeMask.Terrain;
-                        // Any object can snap on water, false water hits on dry slopes are fixed in TransformToolSnapJob.FixWaterHit.
-                        if(!m_RaycastFilter.HasFlag(RaycastFilter.Water))
-                        {
-                            m_ToolRaycastSystem.typeMask |= TypeMask.Water;
-                        }
-                    }
-
-                    if (!m_RaycastFilter.HasFlag(RaycastFilter.StaticObject))
-                    {
-                        m_ToolRaycastSystem.typeMask |= TypeMask.StaticObjects;
-                    }
-
-                    if (!m_RaycastFilter.HasFlag(RaycastFilter.MovingObject))
-                        m_ToolRaycastSystem.typeMask |= TypeMask.MovingObjects;
-
-                    if (!m_RaycastFilter.HasFlag(RaycastFilter.Net))
-                    {
-                        m_ToolRaycastSystem.typeMask |= TypeMask.Net | TypeMask.Lanes;
-                        m_ToolRaycastSystem.netLayerMask = Layer.Road | Layer.Fence | Layer.NetFence | Layer.TrainTrack | Layer.SubwayTrack;
-                    }
 
                     if (m_ToolSystem.actionMode.IsEditor())
-                    {
                         m_ToolRaycastSystem.raycastFlags |= RaycastFlags.Placeholders;
-                    }
+
+                    // They hide the objects behind them.
+                    m_ToolRaycastSystem.typeMask |= TypeMask.Net;
+                    m_ToolRaycastSystem.netLayerMask = Layer.Road | Layer.Fence | Layer.NetFence | Layer.TrainTrack | Layer.SubwayTrack;
+                    if (!m_Underground)
+                        m_ToolRaycastSystem.typeMask |= TypeMask.Terrain | TypeMask.Water;
+                }
+                // Surfaces the sphere handle (FollowSurface) can be dragged on.
+                else if (m_SelectedHandle == Handle.XZ)
+                {
+                    m_ToolRaycastSystem.collisionMask = m_Underground ? CollisionMask.Underground : CollisionMask.OnGround | CollisionMask.Overground;
+                    if (!m_Underground)
+                        m_ToolRaycastSystem.typeMask |= TypeMask.Terrain;
+
+                    // Any object can snap on water, false water hits on dry slopes are fixed in TransformToolSnapJob.FixWaterHit.
+                    ObjectSurfaceTarget targets = GetActualSurfaceTargets();
+                    SnapSurfaceTargets.AddToRaycast(m_ToolRaycastSystem, targets, m_ToolSystem.actionMode.IsEditor());
+                    if ((targets & ObjectSurfaceTarget.NetFences) != 0)
+                        m_ToolRaycastSystem.netLayerMask |= Layer.Fence;
                 }
             }
+        }
+
+        // Underground: no water, and the view ray would cross the walls of the roads above.
+        private ObjectSurfaceTarget GetActualSurfaceTargets()
+        {
+            return m_Underground ? m_SurfaceTargets & ~(ObjectSurfaceTarget.Water | ObjectSurfaceTarget.RoadWalls) : m_SurfaceTargets;
         }
 
         private void PlaySelectedSound(Entity selected, bool forcePlay = false)
@@ -1816,12 +1787,17 @@ namespace ExtraDetailingTools.Systems.Tools
                 m_DragStartMouseHitPos = m_DragStartMouseHitPos,
                 m_HasHit = hasHit,
                 m_ControlPoint = raw,
+                m_SurfaceTargets = GetActualSurfaceTargets(),
+                m_NetSearchTree = m_NetSearchSystem.GetNetSearchTree(readOnly: true, out JobHandle netSearchDeps),
                 m_Upright = m_Upright,
                 m_EditorMode = m_ToolSystem.actionMode.IsEditor(),
                 m_GridEnabled = m_GridEnabled,
                 m_SnapEach = m_PivotSettings.Aggregation == PivotAggregation.Individual,
                 m_PosOffset = m_PosOffset,
                 m_RotOffset = m_RotOffset,
+                m_ObjectSideSnapEnabled = m_ObjectSideSnapEnabled,
+                m_ObjectSideSnapMode = m_ObjectSideSnapMode,
+                m_ObjectSideFollowHeight = m_ObjectSideFollowHeight,
                 m_Context = context,
                 m_Originals = originals,
                 m_StartTransforms = startTransforms,
@@ -1829,8 +1805,9 @@ namespace ExtraDetailingTools.Systems.Tools
                 m_PrimaryIndex = m_DragPrimaryIndex,
                 m_Results = results,
                 m_Gizmo = m_DragGizmo,
-            }.Schedule(JobHandle.CombineDependencies(inputDeps, contextDeps, m_DragGizmoDeps));
+            }.Schedule(JobHandle.CombineDependencies(JobHandle.CombineDependencies(inputDeps, contextDeps, m_DragGizmoDeps), netSearchDeps));
             SnapContext.AddReaders(m_WaterSystem, m_ObjectSearchSystem, jobHandle);
+            m_NetSearchSystem.AddNetSearchTreeReader(jobHandle);
             originals.Dispose(jobHandle);
             startTransforms.Dispose(jobHandle);
             pivots.Dispose(jobHandle);
@@ -2548,6 +2525,14 @@ namespace ExtraDetailingTools.Systems.Tools
             applyAction.shouldBeEnabled = enable;
             secondaryApplyAction.shouldBeEnabled = enable;
             cancelAction.shouldBeEnabled = enable;
+
+            m_UndoAction.shouldBeEnabled = enable;
+            m_RedoAction.shouldBeEnabled = enable;
+            m_MoveAction.shouldBeEnabled = enable;
+            m_RotateAction.shouldBeEnabled = enable;
+            m_DuplicateAction.shouldBeEnabled = enable;
+            m_AddToSelectionAction.shouldBeEnabled = enable;
+            m_SetPrimaryAction.shouldBeEnabled = enable;
         }
 
         private void StartDragging(RaycastHit raycastHit)

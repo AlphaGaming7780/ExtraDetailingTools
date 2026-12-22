@@ -1,3 +1,4 @@
+using Colossal.Collections;
 using Colossal.Mathematics;
 using ExtraDetailingTools.Snapping;
 using Game.Prefabs;
@@ -50,6 +51,8 @@ namespace ExtraDetailingTools.Systems.Tools
             // Sphere (Handle.XZ) follows the surface: m_ControlPoint is built from the raycast hit, with the drag start rotation.
             [ReadOnly] public bool m_HasHit;
             [ReadOnly] public ControlPoint m_ControlPoint;
+            [ReadOnly] public ObjectSurfaceTarget m_SurfaceTargets;
+            [ReadOnly] public NativeQuadTree<Entity, Game.Common.QuadTreeBoundsXZ> m_NetSearchTree;
             [ReadOnly] public bool m_Upright;
             [ReadOnly] public bool m_EditorMode;
 
@@ -59,7 +62,7 @@ namespace ExtraDetailingTools.Systems.Tools
             [ReadOnly] public float3 m_PosOffset;
             [ReadOnly] public float3 m_RotOffset;
 
-            // Object Side Snap, Move only. Not enabled by the tool yet.
+            // Object Side Snap, Move only (sphere, axes and planes). The primary entity is turned to the snapped yaw.
             [ReadOnly] public bool m_ObjectSideSnapEnabled;
             [ReadOnly] public ObjectSideSnapMode m_ObjectSideSnapMode;
             [ReadOnly] public bool m_ObjectSideFollowHeight; // Else the dragged height is kept.
@@ -82,8 +85,10 @@ namespace ExtraDetailingTools.Systems.Tools
                 // Raw (unsnapped) angle, used when each entity snaps on its own.
                 public float Angle;
                 public bool3 MovedAxes;
-                // FollowSurface Individual: terrain under the primary, Null on an object / underground (the others just follow).
+                // FollowSurface Individual: terrain under the primary, Null on an object / a net / underground (the others just follow).
                 public Entity SurfaceTerrain;
+                // Object Side Snap won: the selection follows the primary as one block (no grid / surface for each entity).
+                public bool SideSnapped;
             }
 
             public void Execute()
@@ -123,13 +128,15 @@ namespace ExtraDetailingTools.Systems.Tools
                 // Same baseline as the vanilla SnapJob: the hit entity is kept only if the surface snap uses it.
                 ControlPoint best = raw;
                 best.m_OriginalEntity = Entity.Null;
-                SnapObjectSurface.SnapSurface(ref m_Context, raw, ref best);
-                SnapNetFence.Snap(ref m_Context, raw, m_RayOrigin, ref best);
+                SnapSurfaceTargets.Snap(ref m_Context, m_NetSearchTree, m_SurfaceTargets, m_RayOrigin, raw, ref best);
+                // A wall / trench road can win in front of the water.
+                onWater &= best.m_OriginalEntity == Entity.Null;
 
                 // Tilt only for a single object or in Individual, a group just moves its pivot on the hit.
                 if ((m_StartTransforms.Length != 1 && !m_SnapEach) || !m_Context.m_PrefabRefData.TryGetComponent(m_SelectedEntity, out PrefabRef prefabRef))
                 {
                     delta.Position = best.m_Position - m_DragStartSurfacePos;
+                    TrySnapObjectSide(ref delta, raw.m_HitPosition, false);
                     return true;
                 }
 
@@ -142,10 +149,14 @@ namespace ExtraDetailingTools.Systems.Tools
                 delta.Rotation = math.normalize(math.mul(best.m_Rotation, math.inverse(m_DragStartPrimaryRot)));
                 delta.Position = best.m_Position - m_Pivots[m_PrimaryIndex] - math.rotate(delta.Rotation, m_StartTransforms[m_PrimaryIndex].m_Position - m_Pivots[m_PrimaryIndex]);
 
-                if (m_Context.m_TerrainEntityData.HasComponent(raw.m_OriginalEntity) && !m_Context.m_TransformData.HasComponent(best.m_OriginalEntity))
+                // A road wall can be snapped over a terrain hit: it isn't on the terrain.
+                if (m_Context.m_TerrainEntityData.HasComponent(raw.m_OriginalEntity)
+                    && !m_Context.m_TransformData.HasComponent(best.m_OriginalEntity)
+                    && !SnapNetSurface.IsNet(ref m_Context, best.m_OriginalEntity))
                 {
                     delta.SurfaceTerrain = raw.m_OriginalEntity;
                 }
+                TrySnapObjectSide(ref delta, raw.m_HitPosition, false);
                 return true;
             }
 
@@ -155,7 +166,7 @@ namespace ExtraDetailingTools.Systems.Tools
                 Transform start = m_StartTransforms[index];
                 float3 position = start.m_Position + delta.Position;
 
-                // Primary on an object / underground: no surface to sample for the others, they keep their offset.
+                // Primary on an object / a net / underground: no surface to sample for the others, they keep their offset.
                 if (delta.SurfaceTerrain == Entity.Null || !m_Context.m_PrefabRefData.TryGetComponent(m_Originals[index], out PrefabRef prefabRef))
                 {
                     return new Transform(position, start.m_Rotation);
@@ -228,14 +239,10 @@ namespace ExtraDetailingTools.Systems.Tools
                         ToolUtils.AddSnapPosition(ref best, gridCandidate);
                     }
 
-                    // Only the position is used, the rotation of the selection doesn't change in Move.
-                    if (m_ObjectSideSnapEnabled && m_Context.m_PrefabRefData.TryGetComponent(m_SelectedEntity, out PrefabRef prefabRef)
-                        && m_Context.m_ObjectGeometryData.TryGetComponent(prefabRef.m_Prefab, out ObjectGeometryData placedGeometryData))
-                    {
-                        SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, m_ObjectSideFollowHeight, raw, ref best, raw.m_Rotation, prefabRef.m_Prefab, placedGeometryData);
-                    }
-
                     delta.Position = best.m_Position - m_DragStartGizmoPos;
+
+                    // Last, so it wins over the grid. The hit is the primary origin: the cursor isn't on the target in a plane drag.
+                    TrySnapObjectSide(ref delta, float.NaN, true);
                     return true;
                 }
 
@@ -260,13 +267,57 @@ namespace ExtraDetailingTools.Systems.Tools
                 return false;
             }
 
+            // Object Side Snap of the primary entity, at its origin moved by delta. On a snap, delta puts the primary origin on the snapped
+            // point, turned to the snapped yaw (its tilt is kept), the other entities follow around the pivot.
+            // hitPosition: the cursor hit (sphere), NaN to use the moved origin (axis / plane drag).
+            // constrainAxes: axis / plane drag, the snap only moves the dragged axes (and the height with Follow Height).
+            // Without Follow Height, the snap keeps the height of the moved origin (on the surface for the sphere).
+            private bool TrySnapObjectSide(ref Delta delta, float3 hitPosition, bool constrainAxes)
+            {
+                if (!m_ObjectSideSnapEnabled || m_Mode != Mode.Move) return false;
+                if (!m_Context.m_PrefabRefData.TryGetComponent(m_SelectedEntity, out PrefabRef prefabRef)
+                    || !m_Context.m_ObjectGeometryData.TryGetComponent(prefabRef.m_Prefab, out ObjectGeometryData placedGeometryData)) return false;
+
+                Transform start = m_StartTransforms[m_PrimaryIndex];
+                float3 pivot = m_Pivots[m_PrimaryIndex];
+                float3 origin = pivot + delta.Position + math.rotate(delta.Rotation, start.m_Position - pivot);
+                quaternion rotation = math.mul(delta.Rotation, start.m_Rotation);
+
+                ControlPoint raw = default;
+                raw.m_Position = origin;
+                raw.m_HitPosition = math.any(math.isnan(hitPosition)) ? origin : hitPosition;
+                raw.m_Rotation = rotation;
+                ControlPoint best = raw;
+
+                if (!SnapObjectSide.Apply(ref m_Context, m_ObjectSideSnapMode, m_ObjectSideFollowHeight, raw, ref best, rotation, prefabRef.m_Prefab, placedGeometryData)) return false;
+
+                float3 snapped = best.m_Position;
+                if (constrainAxes)
+                {
+                    snapped = math.select(origin, snapped, delta.MovedAxes | new bool3(false, m_ObjectSideFollowHeight, false));
+                }
+
+                // The snap rotation is a pure yaw: only the yaw difference is added, the surface tilt stays.
+                quaternion yawDelta = math.mul(best.m_Rotation, math.inverse(GetYaw(rotation)));
+                delta.Rotation = math.normalize(math.mul(yawDelta, delta.Rotation));
+                delta.Position = snapped - pivot - math.rotate(delta.Rotation, start.m_Position - pivot);
+                delta.SideSnapped = true;
+                return true;
+            }
+
+            private static quaternion GetYaw(quaternion rotation)
+            {
+                float3 forward = math.forward(rotation);
+                return math.lengthsq(forward.xz) > 1e-6f ? ToolUtils.CalculateRotation(math.normalize(forward.xz)) : quaternion.identity;
+            }
+
             // Every entity keeps its offset to its pivot: pos = pivot + posDelta + rotDelta * (start - pivot).
             private void ApplyDelta(Delta delta)
             {
                 float3 gizmoPosDelta = delta.Position;
                 quaternion gizmoRotDelta = delta.Rotation;
-                bool snapEach = m_GridEnabled && m_SnapEach && !IsFollowSurface();
-                bool surfaceEach = m_SnapEach && IsFollowSurface();
+                bool snapEach = m_GridEnabled && m_SnapEach && !IsFollowSurface() && !delta.SideSnapped;
+                bool surfaceEach = m_SnapEach && IsFollowSurface() && !delta.SideSnapped;
 
                 for (int i = 0; i < m_StartTransforms.Length; i++)
                 {
