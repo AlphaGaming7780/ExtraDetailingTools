@@ -2,8 +2,8 @@ import classNames from "classnames";
 import { trigger } from "cs2/api";
 import { Tooltip } from "cs2/ui";
 import { MouseEvent as ReactMouseEvent, ReactNode, WheelEvent } from "react";
-import { remToPx } from "../RemHelper";
-import { NumberInput, startHorizontalDrag } from "./NumberInput";
+import { startHorizontalStepDrag } from "@game-ui/common/input/horizontal-drag";
+import { NumberInput } from "@game-ui/common/input/text/number-input";
 import styles from "./StepInput.module.scss";
 
 export interface StepInputProps {
@@ -51,21 +51,7 @@ export function StepInput(props: StepInputProps): JSX.Element {
 	}
 
 	function onLabelMouseDown(e: ReactMouseEvent) {
-		const pixelsPerStep = remToPx(15);
-		let accumulated = 0;
-		let currentValue = value;
-
-		startHorizontalDrag(e, (deltaX) => {
-			accumulated += deltaX;
-			let lastDirection = 0;
-			while (Math.abs(accumulated) >= pixelsPerStep) {
-				lastDirection = Math.sign(accumulated);
-				accumulated -= lastDirection * pixelsPerStep;
-				currentValue = step(currentValue, lastDirection);
-			}
-			if (lastDirection !== 0) onCommit(currentValue);
-			return lastDirection;
-		});
+		startHorizontalStepDrag(e, { value, step, onChange: onCommit });
 	}
 
 	return <>

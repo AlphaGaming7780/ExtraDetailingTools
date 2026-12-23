@@ -96,6 +96,8 @@
 	"ExtraSnap.ObjectSide.SnapToCenter.Tooltip": "Aligner l’objet au centre du côté le plus proche de l’objet le plus proche.",
 	"ExtraSnap.ObjectSide.SnapToCorner.Tooltip": "Aligner l’objet à plat contre le coin de l’objet le plus proche.",
 	"ExtraSnap.ObjectSide.FollowHeight.Tooltip": "Garder l’objet à la hauteur de l’objet sur lequel il s’aligne, au lieu de le poser au sol.",
+	"ExtraSnap.FollowRoads.Tooltip": "Placer les objets le long du côté des routes. La ligne suit les routes connectées, du côté où elle commence.",
+	"ExtraSnap.FollowRoads.Offset.Tooltip": "Distance entre le bord de la route et les objets. Une valeur négative les place sur la route.",
 	"ExtraSnap.ObjectSurfaceTargets.Title": "Cibles de la surface d’objet",
 	"ExtraSnap.ObjectSurfaceTargets.Objects.Tooltip": "S’aligner sur les accessoires et les bâtiments.",
 	"ExtraSnap.ObjectSurfaceTargets.Decals.Tooltip": "S’aligner sur les décalcomanies.",

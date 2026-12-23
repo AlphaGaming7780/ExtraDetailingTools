@@ -120,6 +120,8 @@
 	"ExtraSnap.ObjectSide.SnapToCenter.Tooltip": "Snap and align the object to the center of the nearest side of the nearest object.",
 	"ExtraSnap.ObjectSide.SnapToCorner.Tooltip": "Snap and align the object flush against the corner of the nearest object.",
 	"ExtraSnap.ObjectSide.FollowHeight.Tooltip": "Keep the object at the height of the object it snaps to, instead of putting it on the ground.",
+	"ExtraSnap.FollowRoads.Tooltip": "Place the objects along the side of the roads. The line follows the connected roads, on the side it starts on.",
+	"ExtraSnap.FollowRoads.Offset.Tooltip": "Distance between the side of the road and the objects. A negative value puts them on the road.",
 	"ExtraSnap.ObjectSurfaceTargets.Title": "Object Surface Targets",
 	"ExtraSnap.ObjectSurfaceTargets.Objects.Tooltip": "Snap to props and buildings.",
 	"ExtraSnap.ObjectSurfaceTargets.Decals.Tooltip": "Snap to decals.",

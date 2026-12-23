@@ -1,4 +1,4 @@
-import { Section } from "@game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options";
+import { SteppedNumberField } from "@game-ui/game/components/tool-options/number-field/stepped-number-field";
 import { ToolButton } from "@game-ui/game/components/tool-options/tool-button/tool-button";
 import { FOCUS_DISABLED$ } from "@game-ui/common/focus/focus-key";
 import { ExtraSnapBase, registerExtraSnapRenderer, setExtraSnap } from "./ExtraSnap";
@@ -16,6 +16,7 @@ enum ObjectToolExtraSnap {
     ObjectSurface = 1 << 0,
     Upright = 1 << 1,
     ObjectSide = 1 << 2,
+    FollowRoads = 1 << 3,
 }
 
 enum ObjectSideSnapMode {
@@ -28,6 +29,38 @@ interface ObjectToolExtra extends ExtraSnapBase {
     ObjectSideSnapMode: ObjectSideSnapMode;
     ObjectSideFollowHeight: boolean;
     ObjectSurfaceTargets: number;
+    FollowRoadsOffset: number;
+    FollowRoadsMinOffset?: number;
+}
+
+// Same steps as the vanilla side offset of the net tool, in meters.
+const kFollowRoadsOffsetSteps = [1, 0.5, 0.25, 0.05];
+// Mirrors kMaxFollowRoadsOffset in ObjectTool.cs.
+const kMaxFollowRoadsOffset = 100;
+
+// Same look as the side offset of the net tool, but the value can also be typed, and be negative.
+function FollowRoadsOffset({ offset, minOffset, disabled, onChange }: { offset: number; minOffset: number; disabled: boolean; onChange: (value: number) => void }): JSX.Element {
+    const { translate } = useLocalization();
+
+    return <BalancedSection title={translate("Toolbar.PLACEMENT_TITLE", "Placement")}>
+        <SteppedNumberField
+            id="FollowRoadsOffset"
+            value={offset}
+            // Not below the middle of the road: going lower changes nothing.
+            min={minOffset}
+            max={kMaxFollowRoadsOffset}
+            onChange={onChange}
+            steps={kFollowRoadsOffsetSteps}
+            defaultStep={0.5}
+            icon="Media/Tools/Snap Options/NetSide.svg"
+            isLength
+            disabled={disabled}
+            tooltip={translate("ExtraSnap.FollowRoads.Offset.Tooltip", "Distance between the side of the road and the objects. A negative value puts them on the road.")}
+            decreaseTooltip={translate("Toolbar.DECREASE_SIDE_SNAP_OFFSET", "Decrease offset")}
+            increaseTooltip={translate("Toolbar.INCREASE_SIDE_SNAP_OFFSET", "Increase offset")}
+            stepTooltip={translate("Toolbar.SIDE_SNAP_OFFSET_STEP", "Offset step")}
+        />
+    </BalancedSection>;
 }
 
 function ObjectToolExtraSnapRenderer(extraSnap: ObjectToolExtra): JSX.Element {
@@ -93,6 +126,17 @@ function ObjectToolExtraSnapRenderer(extraSnap: ObjectToolExtra): JSX.Element {
                             selected={isSelected(ObjectToolExtraSnap.ObjectSide)}
                             disabled={isForced(ObjectToolExtraSnap.ObjectSide)}
                             onSelect={() => toggleFlag(ObjectToolExtraSnap.ObjectSide)}
+                        /> : <></>
+                    }
+
+                    {isAvailable(ObjectToolExtraSnap.FollowRoads) ?
+                        <ToolButton
+                            focusKey={FOCUS_DISABLED$}
+                            tooltip={translate("ExtraSnap.FollowRoads.Tooltip", "Place the objects along the side of the roads. The line follows the connected roads, on the side it starts on.")}
+                            src="Media/Tools/Snap Options/NetSide.svg"
+                            selected={isSelected(ObjectToolExtraSnap.FollowRoads)}
+                            disabled={isForced(ObjectToolExtraSnap.FollowRoads)}
+                            onSelect={() => toggleFlag(ObjectToolExtraSnap.FollowRoads)}
                         /> : <></>
                     }
                 </>
@@ -162,6 +206,13 @@ function ObjectToolExtraSnapRenderer(extraSnap: ObjectToolExtra): JSX.Element {
                 />
                         
             </BalancedSection> : <></> }
+
+            {isAvailable(ObjectToolExtraSnap.FollowRoads) ? <FollowRoadsOffset
+                offset={extraSnap.FollowRoadsOffset}
+                minOffset={extraSnap.FollowRoadsMinOffset ?? -kMaxFollowRoadsOffset}
+                disabled={!isSelected(ObjectToolExtraSnap.FollowRoads)}
+                onChange={(value) => extraSnap.Trigger(`SetFollowRoadsOffset`, value)}
+            /> : <></> }
 
         </SectionOrFoldout>
     );

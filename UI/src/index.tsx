@@ -3,6 +3,7 @@ import { HelloWorldComponent } from "mods/hello-world";
 import { TransformSection } from "./mods/TransformSection/TransformSection";
 import { ToolOption } from "./mods/ToolOption";
 import { GrassToolUI } from "./mods/GrassToolUI";
+import { ReplaceDistanceSection } from "./mods/DistanceSection";
 import { TransformGizmosToolButton, TransformGizmoTool } from "mods/TransformGizmosTool/TransformGizmoTool";
 import { ExtraSnapToolOptions } from "mods/ExtraSnap/ExtraSnap";
 import "mods/ExtraSnap/ObjectToolExtraSnap";
@@ -22,6 +23,7 @@ const register: ModRegistrar = (moduleRegistry) => {
     moduleRegistry.extend("game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options.tsx", 'MouseToolOptions', TransformGizmoTool);
     moduleRegistry.extend("game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options.tsx", 'MouseToolOptions', GrassToolUI);
     moduleRegistry.extend("game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options.tsx", 'MouseToolOptions', ExtraSnapToolOptions);
+    moduleRegistry.extend("game-ui/game/components/tool-options/mouse-tool-options/mouse-tool-options.tsx", 'DistanceSection', ReplaceDistanceSection);
 
     registerTransformSectionTab(moduleRegistry);
 

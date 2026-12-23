@@ -7,9 +7,10 @@ import { ActionButtonSCSS } from "@game-ui/game/components/selected-info-panel/s
 import { InfoRowSCSS } from "@game-ui/game/components/selected-info-panel/shared-components/info-row/info-row.module.scss";
 import { ToolButton } from "@game-ui/game/components/tool-options/tool-button/tool-button";
 import TransformPanelSCSS from "./TransformPanel.module.scss";
-import { remToPx } from "../RemHelper";
+import { remToPx } from "@game-ui/common/rem";
 import { StepInput } from "../Shared/StepInput";
-import { NumberInput, startHorizontalDrag } from "../Shared/NumberInput";
+import { startHorizontalDrag } from "@game-ui/common/input/horizontal-drag";
+import { NumberInput } from "@game-ui/common/input/text/number-input";
 
 export interface Float3 {
 	x: number,

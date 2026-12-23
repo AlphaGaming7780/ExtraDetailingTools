@@ -35,6 +35,7 @@ namespace ExtraDetailingTools.Snapping
         [ReadOnly] public ComponentLookup<NetPieceData> m_PrefabNetPieceData;
         [ReadOnly] public ComponentLookup<NetData> m_PrefabNetData;
         [ReadOnly] public ComponentLookup<Game.Net.Curve> m_CurveData;
+        [ReadOnly] public ComponentLookup<Game.Net.Edge> m_EdgeData;
         [ReadOnly] public BufferLookup<Game.Net.ConnectedEdge> m_ConnectedEdges;
 
         [ReadOnly] public NativeQuadTree<Entity, QuadTreeBoundsXZ> m_ObjectSearchTree;
@@ -67,6 +68,7 @@ namespace ExtraDetailingTools.Snapping
                 m_PrefabNetPieceData = system.GetComponentLookup<NetPieceData>(true),
                 m_PrefabNetData = system.GetComponentLookup<NetData>(true),
                 m_CurveData = system.GetComponentLookup<Game.Net.Curve>(true),
+                m_EdgeData = system.GetComponentLookup<Game.Net.Edge>(true),
                 m_ConnectedEdges = system.GetBufferLookup<Game.Net.ConnectedEdge>(true),
                 m_ObjectSearchTree = objectSearchSystem.GetStaticSearchTree(readOnly: true, out JobHandle searchTreeDeps),
                 m_TerrainHeightData = terrainSystem.GetHeightData(),
@@ -74,6 +76,25 @@ namespace ExtraDetailingTools.Snapping
             };
             dependencies = JobHandle.CombineDependencies(searchTreeDeps, waterDeps);
             return context;
+        }
+
+        // Only what the Follow Roads functions read, to call them on the main thread (not usable as a job field).
+        public static SnapContext CreateRoads(SystemBase system)
+        {
+            return new SnapContext
+            {
+                m_HiddenData = system.GetComponentLookup<Hidden>(true),
+                m_PrefabRefData = system.GetComponentLookup<PrefabRef>(true),
+                m_EdgeGeometryData = system.GetComponentLookup<Game.Net.EdgeGeometry>(true),
+                m_CompositionData = system.GetComponentLookup<Game.Net.Composition>(true),
+                m_PrefabCompositionData = system.GetComponentLookup<NetCompositionData>(true),
+                m_PrefabCompositionPieces = system.GetBufferLookup<NetCompositionPiece>(true),
+                m_PrefabNetPieceData = system.GetComponentLookup<NetPieceData>(true),
+                m_PrefabNetData = system.GetComponentLookup<NetData>(true),
+                m_CurveData = system.GetComponentLookup<Game.Net.Curve>(true),
+                m_EdgeData = system.GetComponentLookup<Game.Net.Edge>(true),
+                m_ConnectedEdges = system.GetBufferLookup<Game.Net.ConnectedEdge>(true),
+            };
         }
 
         // Same readers as the vanilla ObjectToolSystem.SnapControlPoint (it doesn't register a terrain height reader).
